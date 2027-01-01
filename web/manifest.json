@@ -1,12 +1,12 @@
 {
-    "name": "bmi_calculator",
-    "short_name": "bmi_calculator",
+    "name": "BMI Calculator",
+    "short_name": "BMI Calculator",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#0A0E21",
+    "theme_color": "#0A0E21",
+    "description": "Calculate your body mass index and follow it over time.",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {

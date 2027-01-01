@@ -1,85 +1,113 @@
 import 'dart:ui';
+
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:bmi_calculator/core/theme/app_theme.dart';
 
-/// A premium glassmorphism card with blur effect and gradient border
+/// Frosted-glass card with a gradient border and an optional coloured glow.
 class GlassCard extends StatelessWidget {
-  final Widget child;
-  final double borderRadius;
-  final double blur;
-  final Color? glowColor;
-  final bool isActive;
-  final VoidCallback? onTap;
-  final EdgeInsetsGeometry? padding;
-  final EdgeInsetsGeometry? margin;
-
   const GlassCard({
     super.key,
     required this.child,
-    this.borderRadius = 20.0,
-    this.blur = 20.0,
+    this.borderRadius = 20,
+    this.blur = 20,
     this.glowColor,
-    this.isActive = false,
-    this.onTap,
     this.padding,
-    this.margin,
+    this.margin = EdgeInsets.zero,
   });
+
+  final Widget child;
+  final double borderRadius;
+  final double blur;
+
+  /// When set, the card is highlighted with a glow of this colour.
+  final Color? glowColor;
+  final EdgeInsetsGeometry? padding;
+  final EdgeInsetsGeometry margin;
 
   @override
   Widget build(BuildContext context) {
-    final effectiveGlowColor = glowColor ?? AppColors.hotPink;
-    
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: AppAnimations.normal,
-        curve: AppAnimations.defaultCurve,
-        margin: margin ?? const EdgeInsets.all(16.0),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(borderRadius),
-          boxShadow: isActive
-              ? [
-                  BoxShadow(
-                    color: effectiveGlowColor.withValues(alpha: 0.4),
-                    blurRadius: 20,
-                    spreadRadius: 2,
-                  ),
-                  BoxShadow(
-                    color: effectiveGlowColor.withValues(alpha: 0.2),
-                    blurRadius: 40,
-                    spreadRadius: 5,
-                  ),
-                ]
-              : null,
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(borderRadius),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-            child: Container(
-              padding: padding,
+    final palette = context.palette;
+    final glow = glowColor;
+    final radius = BorderRadius.circular(borderRadius);
+
+    return AnimatedContainer(
+      duration: AppAnimations.normal,
+      curve: AppAnimations.defaultCurve,
+      margin: margin,
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: [
+          if (glow != null) ...[
+            BoxShadow(color: glow.withValues(alpha: 0.25), blurRadius: 20),
+            BoxShadow(color: glow.withValues(alpha: 0.12), blurRadius: 40),
+          ],
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+          child: CustomPaint(
+            foregroundPainter: _GradientBorderPainter(
+              radius: borderRadius,
+              width: glow == null ? 1 : 2,
+              colors: [
+                glow?.withValues(alpha: 0.9) ?? palette.glassBorder,
+                glow?.withValues(alpha: 0.3) ??
+                    palette.glassBorder.withValues(
+                      alpha: palette.glassBorder.a * 0.5,
+                    ),
+              ],
+            ),
+            child: DecoratedBox(
+              // The solid layer keeps text readable over the glow.
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(borderRadius),
-                gradient: AppGradients.glassOverlay,
-                border: Border.all(
-                  color: isActive
-                      ? effectiveGlowColor.withValues(alpha: 0.5)
-                      : Colors.white.withValues(alpha: 0.1),
-                  width: isActive ? 2 : 1,
-                ),
+                color: palette.surface.withValues(alpha: 0.85),
               ),
-              child: child,
+              child: Container(
+                padding: padding,
+                decoration: BoxDecoration(gradient: palette.glassGradient),
+                child: child,
+              ),
             ),
           ),
         ),
       ),
-    )
-        .animate(target: isActive ? 1 : 0)
-        .scale(
-          begin: const Offset(1, 1),
-          end: const Offset(1.02, 1.02),
-          duration: AppAnimations.fast,
-        );
+    );
   }
+}
+
+class _GradientBorderPainter extends CustomPainter {
+  const _GradientBorderPainter({
+    required this.radius,
+    required this.width,
+    required this.colors,
+  });
+
+  final double radius;
+  final double width;
+  final List<Color> colors;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = (Offset.zero & size).deflate(width / 2);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, Radius.circular(radius)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = width
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: colors,
+        ).createShader(rect),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_GradientBorderPainter old) =>
+      old.width != width ||
+      old.radius != radius ||
+      old.colors[0] != colors[0] ||
+      old.colors[1] != colors[1];
 }

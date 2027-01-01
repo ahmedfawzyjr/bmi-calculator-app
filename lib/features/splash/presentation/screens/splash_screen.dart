@@ -1,16 +1,21 @@
+import 'dart:async';
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shimmer/shimmer.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:bmi_calculator/core/theme/app_theme.dart';
-import 'package:bmi_calculator/core/services/sound_service.dart';
 import 'package:bmi_calculator/core/services/haptic_service.dart';
+import 'package:bmi_calculator/core/services/sound_service.dart';
+import 'package:bmi_calculator/core/theme/app_theme.dart';
+import 'package:bmi_calculator/core/widgets/animated_background.dart';
+import 'package:bmi_calculator/l10n/generated/app_localizations.dart';
 
-/// Premium animated splash screen with particles and 3D effects
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
+
+  static const Duration duration = Duration(seconds: 3);
 
   @override
   ConsumerState<SplashScreen> createState() => _SplashScreenState();
@@ -18,174 +23,156 @@ class SplashScreen extends ConsumerStatefulWidget {
 
 class _SplashScreenState extends ConsumerState<SplashScreen>
     with TickerProviderStateMixin {
-  late AnimationController _rotationController;
-  late AnimationController _scaleController;
+  late final AnimationController _rotation = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 4),
+  );
+  late final AnimationController _scale = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1500),
+  );
+  late final Timer _navigation;
 
   @override
   void initState() {
     super.initState();
-    
-    _rotationController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 4),
-    )..repeat();
-    
-    _scaleController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1500),
-    );
-    
-    _scaleController.forward();
-    
-    // Play startup audio and haptic feedback
-    Future.delayed(const Duration(milliseconds: 100), () {
-      if (mounted) {
-        ref.read(soundServiceProvider).playLaunch();
-        ref.read(hapticServiceProvider).successNotification();
-      }
-    });
-    
-    // Navigate to home after splash
-    Future.delayed(const Duration(milliseconds: 3000), () {
-      if (mounted) {
-        context.go('/');
-      }
-    });
+    _scale
+      ..addStatusListener((status) {
+        if (status.isCompleted) ref.read(hapticServiceProvider).lightImpact();
+      })
+      ..forward();
+    ref.read(soundServiceProvider).playLaunch();
+    _navigation = Timer(SplashScreen.duration, () => context.go('/'));
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!context.reduceMotion && !_rotation.isAnimating) _rotation.repeat();
   }
 
   @override
   void dispose() {
-    _rotationController.dispose();
-    _scaleController.dispose();
+    _navigation.cancel();
+    _rotation.dispose();
+    _scale.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    // Dynamic theme background checks
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final l10n = AppLocalizations.of(context)!;
+    final palette = context.palette;
+    final isArabic = context.isArabic;
+    final title = Text(
+      l10n.appName,
+      textAlign: TextAlign.center,
+      style: AppTypography.headlineLarge(isArabic, palette.textPrimary),
+    );
 
     return Scaffold(
-      backgroundColor: AppColors.getBgStart(isDark),
-      body: Stack(
-        children: [
-          // Gradient background
-          Container(
-            decoration: BoxDecoration(
-              gradient: isDark ? AppGradients.background : AppGradients.lightBackground,
-            ),
-          ),
-          
-          // Main content
-          Center(
+      body: AnimatedBackground(
+        particleCount: 80,
+        particleOpacity: 0.3,
+        interactive: true,
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // 3D rotating logo
-                AnimatedBuilder(
-                  animation: _rotationController,
-                  builder: (context, child) {
-                    return Transform(
+                RepaintBoundary(
+                  child: AnimatedBuilder(
+                    animation: _rotation,
+                    builder: (context, child) => Transform(
                       alignment: Alignment.center,
                       transform: Matrix4.identity()
                         ..setEntry(3, 2, 0.001)
-                        ..rotateY(_rotationController.value * 2 * math.pi),
+                        ..rotateY(_rotation.value * 2 * math.pi),
                       child: child,
-                    );
-                  },
-                  child: ScaleTransition(
-                    scale: CurvedAnimation(
-                      parent: _scaleController,
-                      curve: Curves.elasticOut,
                     ),
-                    child: Container(
-                      width: 120,
-                      height: 120,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: const LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            AppColors.hotPink,
-                            Color(0xFFFF4081),
-                          ],
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.hotPink.withValues(alpha: 0.5),
-                            blurRadius: 30,
-                            spreadRadius: 5,
-                          ),
-                          BoxShadow(
-                            color: AppColors.hotPink.withValues(alpha: 0.3),
-                            blurRadius: 60,
-                            spreadRadius: 10,
-                          ),
-                        ],
+                    child: ScaleTransition(
+                      scale: CurvedAnimation(
+                        parent: _scale,
+                        curve: Curves.elasticOut,
                       ),
-                      child: const Center(
-                        child: Icon(
-                          Icons.monitor_weight_outlined,
-                          color: Colors.white,
-                          size: 60,
-                        ),
-                      ),
+                      child: const _Logo(),
                     ),
                   ),
                 ),
-                
-                const SizedBox(height: 50),
-                
-                // Shimmer text
-                Shimmer.fromColors(
-                  baseColor: AppColors.getTextPrimary(isDark),
-                  highlightColor: AppColors.electricCyan,
-                  period: const Duration(milliseconds: 2000),
-                  child: Text(
-                    'BMI Calculator',
-                    style: AppTextStyles.headlineLarge.copyWith(
-                      color: AppColors.getTextPrimary(isDark),
-                    ),
-                  ),
-                )
+                const SizedBox(height: 48),
+                (context.reduceMotion
+                        ? title
+                        : Shimmer.fromColors(
+                            baseColor: palette.textPrimary,
+                            highlightColor: palette.underweight,
+                            period: const Duration(seconds: 2),
+                            child: title,
+                          ))
                     .animate()
-                    .fadeIn(delay: const Duration(milliseconds: 500))
-                    .slideY(begin: 0.3, end: 0),
-                
-                const SizedBox(height: 15),
-                
-                // Subtitle
+                    .fadeIn(delay: 500.ms, duration: 600.ms)
+                    .slideY(begin: 0.3, curve: AppAnimations.defaultCurve),
+                const SizedBox(height: 12),
                 Text(
-                  'Premium Edition',
-                  style: AppTextStyles.bodyLarge.copyWith(
-                    color: AppColors.getTextSecondary(isDark),
-                    letterSpacing: 3,
-                  ),
-                )
+                      l10n.premiumEdition,
+                      style: AppTypography.bodyLarge(
+                        isArabic,
+                        palette.textSecondary,
+                      ).copyWith(letterSpacing: isArabic ? null : 3),
+                    )
                     .animate()
-                    .fadeIn(delay: const Duration(milliseconds: 800))
-                    .slideY(begin: 0.3, end: 0),
-                
-                const SizedBox(height: 80),
-                
-                // Loading indicator
-                SizedBox(
-                  width: 40,
-                  height: 40,
+                    .fadeIn(delay: 800.ms, duration: 600.ms)
+                    .slideY(begin: 0.3, curve: AppAnimations.defaultCurve),
+                const SizedBox(height: 72),
+                SizedBox.square(
+                  dimension: 40,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      AppColors.hotPink.withValues(alpha: 0.7),
-                    ),
+                    semanticsLabel: l10n.loading,
+                    color: AppColors.hotPink.withValues(alpha: 0.7),
                   ),
-                )
-                    .animate()
-                    .fadeIn(delay: const Duration(milliseconds: 1200)),
+                ).animate().fadeIn(delay: 1200.ms, duration: 400.ms),
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Logo extends StatelessWidget {
+  const _Logo();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 120,
+      height: 120,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.hotPink, AppColors.pinkLight],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.hotPink.withValues(alpha: 0.5),
+            blurRadius: 30,
+            spreadRadius: 5,
+          ),
+          BoxShadow(
+            color: AppColors.hotPink.withValues(alpha: 0.3),
+            blurRadius: 60,
+            spreadRadius: 10,
+          ),
         ],
+      ),
+      child: const Icon(
+        Icons.monitor_weight_outlined,
+        color: Colors.white,
+        size: 60,
       ),
     );
   }

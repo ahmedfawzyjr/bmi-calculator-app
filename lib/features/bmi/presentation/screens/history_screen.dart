@@ -1,369 +1,503 @@
-import 'dart:io';
-import 'package:csv/csv.dart';
-import 'package:share_plus/share_plus.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:bmi_calculator/core/widgets/glass_card.dart';
-import 'package:bmi_calculator/core/theme/app_theme.dart';
-import 'package:bmi_calculator/features/bmi/presentation/providers/bmi_providers.dart';
-import 'package:bmi_calculator/features/bmi/presentation/widgets/bmi_chart.dart';
-import 'package:bmi_calculator/features/bmi/domain/bmi_category.dart';
+import 'dart:convert';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:bmi_calculator/l10n/generated/app_localizations.dart';
-import 'package:intl/intl.dart';
-import 'package:bmi_calculator/core/services/sound_service.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lottie/lottie.dart';
+import 'package:shimmer/shimmer.dart';
 import 'package:bmi_calculator/core/services/haptic_service.dart';
+import 'package:bmi_calculator/core/services/share_service.dart';
+import 'package:bmi_calculator/core/services/sound_service.dart';
+import 'package:bmi_calculator/core/theme/app_theme.dart';
+import 'package:bmi_calculator/core/utils/number_formatter.dart';
+import 'package:bmi_calculator/core/widgets/animated_background.dart';
+import 'package:bmi_calculator/core/widgets/pressable.dart';
+import 'package:bmi_calculator/features/bmi/data/models/bmi_history.dart';
+import 'package:bmi_calculator/features/bmi/domain/history_range.dart';
+import 'package:bmi_calculator/features/bmi/presentation/bmi_category_l10n.dart';
+import 'package:bmi_calculator/features/bmi/presentation/providers/bmi_providers.dart';
+import 'package:bmi_calculator/features/bmi/presentation/widgets/bmi_chart.dart';
+import 'package:bmi_calculator/features/bmi/presentation/widgets/bmi_statistics_card.dart';
+import 'package:bmi_calculator/features/bmi/presentation/widgets/history_card.dart';
+import 'package:bmi_calculator/l10n/generated/app_localizations.dart';
+import 'package:bmi_calculator/shared/widgets/confirm_dialog.dart';
 
-class HistoryScreen extends ConsumerWidget {
+/// Asks, then deletes every measurement.
+Future<void> confirmClearHistory(BuildContext context, WidgetRef ref) async {
+  final l10n = AppLocalizations.of(context)!;
+  ref.read(hapticServiceProvider).heavyImpact();
+  ref.read(soundServiceProvider).playWarning();
+  final confirmed = await confirmAction(
+    context,
+    title: l10n.clearHistory,
+    message: l10n.clearHistoryConfirm,
+    confirmLabel: l10n.delete,
+  );
+  if (!confirmed || !context.mounted) return;
+  await ref.read(historyRepositoryProvider).clearHistory();
+  ref.invalidate(historyProvider);
+  if (context.mounted) showMessage(context, l10n.historyCleared);
+}
+
+class HistoryScreen extends ConsumerStatefulWidget {
   const HistoryScreen({super.key});
 
+  /// Rows added each time the end of the list is reached.
+  static const int pageSize = 50;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final historyAsync = ref.watch(historyProvider);
+  ConsumerState<HistoryScreen> createState() => _HistoryScreenState();
+}
+
+class _HistoryScreenState extends ConsumerState<HistoryScreen> {
+  int _visibleCount = HistoryScreen.pageSize;
+
+  /// Dismissed rows, hidden at once while the database catches up.
+  final Set<String> _deletedIds = {};
+
+  void _tapFeedback() {
+    ref.read(hapticServiceProvider).lightImpact();
+    ref.read(soundServiceProvider).playTap();
+  }
+
+  Future<void> _export(BuildContext buttonContext) async {
     final l10n = AppLocalizations.of(context)!;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final origin = globalRectOf(buttonContext);
+    _tapFeedback();
+    try {
+      final history = await ref.read(historyProvider.future);
+      if (history.isEmpty) {
+        if (mounted) showMessage(context, l10n.noHistory);
+        return;
+      }
+      final csv = await ref.read(historyRepositoryProvider).exportToCSV();
+      await ref
+          .read(shareServiceProvider)
+          .shareFile(
+            utf8.encode(csv),
+            name: 'bmi_history.csv',
+            mimeType: 'text/csv',
+            text: l10n.shareHistoryText,
+            origin: origin,
+          );
+    } catch (error) {
+      debugPrint('Export failed: $error');
+      if (mounted) showMessage(context, l10n.exportFailed, isError: true);
+    }
+  }
+
+  Future<bool> _confirmDelete() {
+    final l10n = AppLocalizations.of(context)!;
+    return confirmAction(
+      context,
+      title: l10n.deleteRecordTitle,
+      message: l10n.deleteRecordConfirm,
+      confirmLabel: l10n.delete,
+    );
+  }
+
+  Future<void> _delete(BMIHistory item) async {
+    setState(() => _deletedIds.add(item.id));
+    ref.read(hapticServiceProvider).mediumImpact();
+    await ref.read(historyRepositoryProvider).deleteResult(item.id);
+    ref.invalidate(historyProvider);
+  }
+
+  String _shareText(BMIHistory item) {
+    final l10n = AppLocalizations.of(context)!;
+    return l10n.shareText(
+      context.digits(item.bmi.toStringAsFixed(1)),
+      item.category.label(l10n),
+    );
+  }
+
+  Future<void> _showOptions(BMIHistory item) async {
+    final l10n = AppLocalizations.of(context)!;
+    final text = _shareText(item);
+    _tapFeedback();
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheet) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                title: Text(text),
+                subtitle: switch (describeMeasurement(context, item)) {
+                  final details? => Text(details),
+                  null => null,
+                },
+              ),
+              const Divider(),
+              ListTile(
+                leading: const Icon(Icons.share_rounded),
+                title: Text(l10n.share),
+                onTap: () async {
+                  final origin = globalRectOf(sheet);
+                  Navigator.pop(sheet);
+                  try {
+                    await ref
+                        .read(shareServiceProvider)
+                        .shareText(text, origin: origin);
+                  } catch (error) {
+                    debugPrint('Sharing failed: $error');
+                    if (mounted) {
+                      showMessage(context, l10n.shareFailed, isError: true);
+                    }
+                  }
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.copy_rounded),
+                title: Text(l10n.copy),
+                onTap: () async {
+                  Navigator.pop(sheet);
+                  await Clipboard.setData(ClipboardData(text: text));
+                  if (mounted) showMessage(context, l10n.copied);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.delete_rounded),
+                iconColor: context.palette.obese,
+                textColor: context.palette.obese,
+                title: Text(l10n.delete),
+                onTap: () async {
+                  Navigator.pop(sheet);
+                  if (await _confirmDelete() && mounted) await _delete(item);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final all = ref.watch(historyProvider);
 
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        title: Text(
-          l10n.history,
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w600,
-            color: AppColors.getTextPrimary(isDark),
-          ),
-        ),
-        actions: [
-          // Export History CSV Button
-          IconButton(
-            icon: Icon(Icons.download_rounded, color: AppColors.getTextPrimary(isDark)),
-            tooltip: l10n.exportData,
-            onPressed: () async {
-              ref.read(hapticServiceProvider).lightImpact();
-              ref.read(soundServiceProvider).playTap();
-              
-              final history = historyAsync.value ?? [];
-              if (history.isEmpty) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(l10n.noHistory),
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
-                return;
-              }
-              
-              try {
-                final csvData = [
-                  ['ID', 'BMI', 'Category', 'Date'],
-                  ...history.map((e) => [
-                    e.id,
-                    e.bmi.toStringAsFixed(1),
-                    e.category.name,
-                    e.date.toIso8601String(),
-                  ]),
-                ];
-                final csvString = const ListToCsvConverter().convert(csvData);
-                
-                final directory = await getTemporaryDirectory();
-                final csvFile = await File('${directory.path}/bmi_history.csv').create();
-                await csvFile.writeAsString(csvString);
-                
-                await Share.shareXFiles(
-                  [XFile(csvFile.path)],
-                  text: l10n.shareText('0.0', l10n.history),
-                );
-              } catch (e) {
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Failed to export data: $e'),
-                      backgroundColor: AppColors.errorRed,
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
-                }
-              }
-            },
-          ),
-          
-          // Clear All Records Button
-          IconButton(
-            icon: const Icon(Icons.delete_sweep_rounded, color: AppColors.errorRed),
-            tooltip: l10n.clearHistory,
-            onPressed: () async {
-              ref.read(hapticServiceProvider).heavyImpact();
-              ref.read(soundServiceProvider).playSuccess();
-              
-              final confirm = await showDialog<bool>(
-                context: context,
-                builder: (context) => AlertDialog(
-                  backgroundColor: AppColors.activeCard,
-                  title: Text(l10n.clearHistory, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                  content: Text(l10n.clearHistoryConfirm, style: const TextStyle(color: Colors.white70)),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context, false),
-                      child: Text(l10n.cancel, style: const TextStyle(color: Colors.white60)),
-                    ),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(backgroundColor: AppColors.errorRed),
-                      onPressed: () => Navigator.pop(context, true),
-                      child: Text(l10n.confirm, style: const TextStyle(color: Colors.white)),
-                    ),
-                  ],
+        title: Text(l10n.history),
+        leading: context.canPopRoute
+            ? Bounce(
+                child: IconButton(
+                  tooltip: l10n.back,
+                  icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                  onPressed: () {
+                    _tapFeedback();
+                    context.pop();
+                  },
                 ),
-              );
-              
-              if (confirm == true) {
-                await ref.read(historyRepositoryProvider).clearHistory();
-                ref.invalidate(historyProvider);
-              }
-            },
+              )
+            : null,
+        actions: [
+          Builder(
+            builder: (buttonContext) => Bounce(
+              child: IconButton(
+                tooltip: l10n.exportCsv,
+                icon: const Icon(Icons.download_rounded),
+                onPressed: () => _export(buttonContext),
+              ),
+            ),
           ),
-          const SizedBox(width: 8),
+          Bounce(
+            child: IconButton(
+              tooltip: l10n.clearHistory,
+              icon: Icon(
+                Icons.delete_sweep_rounded,
+                color: context.palette.obese,
+              ),
+              onPressed: () => confirmClearHistory(context, ref),
+            ),
+          ),
         ],
       ),
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: isDark ? AppGradients.background : AppGradients.lightBackground,
-        ),
+      body: AnimatedBackground(
         child: SafeArea(
-          child: historyAsync.when(
-            data: (history) {
-              if (history.isEmpty) {
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.history_rounded,
-                        size: 80,
-                        color: AppColors.getTextSecondary(isDark).withValues(alpha: 0.5),
-                      )
-                          .animate(
-                            onPlay: (controller) {
-                              if (!Platform.environment.containsKey('FLUTTER_TEST')) {
-                                controller.repeat(reverse: true);
-                              }
-                            },
-                          )
-                          .scale(
-                            begin: const Offset(1, 1),
-                            end: const Offset(1.1, 1.1),
-                            duration: const Duration(seconds: 2),
-                          ),
-                      const SizedBox(height: 20),
-                      Text(
-                        l10n.noHistory,
-                        style: AppTypography.headlineMedium(
-                          l10n.localeName == 'ar',
-                          AppColors.getTextSecondary(isDark),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        l10n.calculateBmiPrompt,
-                        style: AppTypography.bodyLarge(
-                          l10n.localeName == 'ar',
-                          AppColors.getTextSecondary(isDark),
-                        ),
-                      ),
-                    ],
-                  ),
-                )
-                    .animate()
-                    .fadeIn()
-                    .scale(begin: const Offset(0.9, 0.9));
-              }
-              
-              return Column(
-                children: [
-                  // BMI Trends Chart
-                  if (history.length >= 2)
-                    Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: BMIChart(history: history),
-                    )
-                        .animate()
-                        .fadeIn(delay: const Duration(milliseconds: 200))
-                        .slideY(begin: -0.1, end: 0),
-                  
-                  // History List
-                  Expanded(
-                    child: ListView.builder(
-                      itemCount: history.length,
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      itemBuilder: (context, index) {
-                        final item = history[history.length - 1 - index];
-                        
-                        Color categoryColor;
-                        switch (item.category) {
-                          case BMICategory.underweight:
-                            categoryColor = AppColors.underweight;
-                            break;
-                          case BMICategory.normal:
-                            categoryColor = AppColors.normal;
-                            break;
-                          case BMICategory.overweight:
-                            categoryColor = AppColors.overweight;
-                            break;
-                          case BMICategory.obese:
-                            categoryColor = AppColors.obese;
-                            break;
-                        }
-                        
-                        return Dismissible(
-                          key: Key(item.id),
-                          direction: DismissDirection.endToStart,
-                          background: Container(
-                            alignment: Alignment.centerRight,
-                            padding: const EdgeInsets.only(right: 20),
-                            margin: const EdgeInsets.symmetric(
-                              vertical: 8,
-                              horizontal: 16,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.errorRed.withValues(alpha: 0.3),
-                              borderRadius: BorderRadius.circular(15),
-                            ),
-                            child: const Icon(
-                              Icons.delete_rounded,
-                              color: AppColors.errorRed,
-                            ),
-                          ),
-                          onDismissed: (_) async {
-                            await ref.read(historyRepositoryProvider).deleteResult(item.id);
-                            ref.invalidate(historyProvider);
-                          },
-                          child: GlassCard(
-                            margin: const EdgeInsets.symmetric(
-                              vertical: 6,
-                              horizontal: 8,
-                            ),
-                            padding: const EdgeInsets.all(16),
-                            child: Row(
-                              children: [
-                                // BMI Circle Badge
-                                Container(
-                                  width: 60,
-                                  height: 60,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: categoryColor,
-                                      width: 3,
-                                    ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: categoryColor.withValues(alpha: 0.3),
-                                        blurRadius: 10,
-                                      ),
-                                    ],
-                                  ),
-                                  child: Center(
-                                    child: Text(
-                                      item.bmi.toStringAsFixed(1),
-                                      style: TextStyle(
-                                        color: categoryColor,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 18,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 16),
-                                
-                                // History Record Details
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        item.category == BMICategory.underweight
-                                            ? l10n.resultUnderweight.toUpperCase()
-                                            : item.category == BMICategory.normal
-                                                ? l10n.resultNormal.toUpperCase()
-                                                : item.category == BMICategory.overweight
-                                                    ? l10n.resultOverweight.toUpperCase()
-                                                    : l10n.obese.toUpperCase(),
-                                        style: AppTypography.labelLarge(
-                                          l10n.localeName == 'ar',
-                                          categoryColor,
-                                        ).copyWith(
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        DateFormat.yMMMd().add_jm().format(item.date),
-                                        style: AppTypography.bodyMedium(
-                                          l10n.localeName == 'ar',
-                                          AppColors.getTextSecondary(isDark),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                
-                                Icon(
-                                  Icons.chevron_right_rounded,
-                                  color: AppColors.getTextSecondary(isDark),
-                                ),
-                              ],
-                            ),
-                          ),
-                        )
-                            .animate()
-                            .fadeIn(
-                              delay: Duration(milliseconds: 100 * index),
-                            )
-                            .slideX(
-                              begin: 0.2,
-                              end: 0,
-                              delay: Duration(milliseconds: 100 * index),
-                            );
-                      },
-                    ),
-                  ),
-                ],
-              );
-            },
-            loading: () => Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(
-                  AppColors.hotPink.withValues(alpha: 0.7),
-                ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: AppTheme.maxContentWidth,
               ),
-            ),
-            error: (err, stack) => Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(
-                    Icons.error_outline_rounded,
-                    size: 60,
-                    color: AppColors.errorRed,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Error: $err',
-                    style: const TextStyle(
-                      color: AppColors.errorRed,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
+              child: all.when(
+                skipLoadingOnReload: true,
+                data: (history) => history.isEmpty
+                    ? _Message(
+                        animation: 'assets/animations/empty_history.json',
+                        title: l10n.noHistory,
+                        body: l10n.calculateBmiPrompt,
+                      )
+                    : _buildHistory(l10n),
+                loading: () => const _LoadingList(),
+                error: (error, _) {
+                  debugPrint('Could not load history: $error');
+                  return _Message(
+                    animation: 'assets/animations/error.json',
+                    title: l10n.historyLoadFailed,
+                    action: Bounce(
+                      child: FilledButton.icon(
+                        onPressed: () => ref.invalidate(historyProvider),
+                        icon: const Icon(Icons.refresh_rounded),
+                        label: Text(l10n.retry),
+                      ),
                     ),
-                  ),
-                ],
+                  );
+                },
               ),
             ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildHistory(AppLocalizations l10n) {
+    final items = (ref.watch(filteredHistoryProvider).valueOrNull ?? const [])
+        .where((item) => !_deletedIds.contains(item.id))
+        .toList();
+    final statistics = ref.watch(bmiStatisticsProvider);
+    final count = math.min(_visibleCount, items.length);
+
+    return NotificationListener<ScrollNotification>(
+      onNotification: (notification) {
+        if (notification.metrics.axis == Axis.vertical &&
+            notification.metrics.extentAfter < 400 &&
+            _visibleCount < items.length) {
+          setState(() => _visibleCount += HistoryScreen.pageSize);
+        }
+        return false;
+      },
+      child: CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            sliver: SliverList.list(
+              children: [
+                if (items.length >= 2) ...[
+                  BMIChart(
+                    history: items,
+                  ).animate().fadeIn().slideY(begin: -0.1),
+                  const SizedBox(height: 12),
+                ],
+                if (items.isNotEmpty) ...[
+                  BMIStatisticsCard(
+                    statistics: statistics,
+                  ).animate().fadeIn(delay: AppAnimations.stagger),
+                  const SizedBox(height: 12),
+                ],
+                const _RangeFilter(),
+              ],
+            ),
+          ),
+          if (items.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(
+                child: Text(
+                  l10n.noResultsInRange,
+                  textAlign: TextAlign.center,
+                  style: AppTypography.bodyLarge(
+                    context.isArabic,
+                    context.palette.textSecondary,
+                  ),
+                ),
+              ),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              sliver: SliverList.builder(
+                itemCount: count,
+                itemBuilder: (context, index) => _buildRow(items[index], index),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRow(BMIHistory item, int index) {
+    final l10n = AppLocalizations.of(context)!;
+    return Padding(
+      key: ValueKey(item.id),
+      padding: const EdgeInsets.only(bottom: 12),
+      child:
+          Dismissible(
+                key: ValueKey('dismiss-${item.id}'),
+                direction: DismissDirection.endToStart,
+                confirmDismiss: (_) => _confirmDelete(),
+                onDismissed: (_) => _delete(item),
+                background: Container(
+                  alignment: AlignmentDirectional.centerEnd,
+                  padding: const EdgeInsetsDirectional.only(end: 24),
+                  decoration: BoxDecoration(
+                    color: AppColors.errorSurface,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Icon(
+                    Icons.delete_rounded,
+                    color: Colors.white,
+                    semanticLabel: l10n.delete,
+                  ),
+                ),
+                child: HistoryCard(
+                  item: item,
+                  onOptions: () => _showOptions(item),
+                ),
+              )
+              // Rows further down appear at once when scrolled to.
+              .animate(delay: AppAnimations.stagger * (index < 8 ? index : 0))
+              .fadeIn()
+              .slideX(
+                begin: Directionality.of(context) == TextDirection.rtl
+                    ? -0.2
+                    : 0.2,
+                curve: AppAnimations.defaultCurve,
+              ),
+    );
+  }
+}
+
+extension on BuildContext {
+  bool get canPopRoute => ModalRoute.of(this)?.canPop ?? false;
+}
+
+class _RangeFilter extends ConsumerWidget {
+  const _RangeFilter();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final palette = context.palette;
+    final selected = ref.watch(historyRangeProvider);
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 8,
+      children: [
+        for (final range in HistoryRange.values)
+          ChoiceChip(
+            label: Text(switch (range) {
+              HistoryRange.week => l10n.filterWeek,
+              HistoryRange.month => l10n.filterMonth,
+              HistoryRange.threeMonths => l10n.filterThreeMonths,
+              HistoryRange.all => l10n.filterAll,
+            }),
+            selected: range == selected,
+            showCheckmark: false,
+            backgroundColor: palette.surface,
+            selectedColor: palette.accent,
+            labelStyle: AppTypography.bodyMedium(
+              context.isArabic,
+              range == selected ? palette.surface : palette.textPrimary,
+            ),
+            onSelected: (_) {
+              ref.read(historyRangeProvider.notifier).state = range;
+              ref.read(hapticServiceProvider).lightImpact();
+              ref.read(soundServiceProvider).playTap();
+            },
+          ),
+      ],
+    );
+  }
+}
+
+/// Centred animation with text, for the empty and error states.
+class _Message extends StatelessWidget {
+  const _Message({
+    required this.animation,
+    required this.title,
+    this.body,
+    this.action,
+  });
+
+  final String animation;
+  final String title;
+  final String? body;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final isArabic = context.isArabic;
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          children: [
+            ExcludeSemantics(
+              child: Lottie.asset(
+                animation,
+                width: 180,
+                height: 180,
+                animate: !context.reduceMotion,
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: AppTypography.titleLarge(isArabic, palette.textPrimary),
+            ),
+            if (body case final body?) ...[
+              const SizedBox(height: 8),
+              Text(
+                body,
+                textAlign: TextAlign.center,
+                style: AppTypography.bodyLarge(isArabic, palette.textSecondary),
+              ),
+            ],
+            if (action case final action?) ...[
+              const SizedBox(height: 20),
+              action,
+            ],
+          ],
+        ),
+      ),
+    ).animate().fadeIn();
+  }
+}
+
+/// Placeholder rows shown while the history loads.
+class _LoadingList extends StatelessWidget {
+  const _LoadingList();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final rows = ListView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(16),
+      children: [
+        for (final height in const [200.0, 90.0, 90.0, 90.0, 90.0])
+          Container(
+            height: height,
+            margin: const EdgeInsets.only(bottom: 12),
+            decoration: BoxDecoration(
+              color: palette.surface,
+              borderRadius: BorderRadius.circular(20),
+            ),
+          ),
+      ],
+    );
+    return Semantics(
+      label: AppLocalizations.of(context)!.loading,
+      child: context.reduceMotion
+          ? rows
+          : Shimmer.fromColors(
+              baseColor: palette.surface,
+              highlightColor: palette.surfaceVariant,
+              child: rows,
+            ),
     );
   }
 }

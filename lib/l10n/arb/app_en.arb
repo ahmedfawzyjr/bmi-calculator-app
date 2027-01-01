@@ -1,4 +1,5 @@
 {
+  "@@locale": "en",
   "appTitle": "BMI CALCULATOR",
   "male": "MALE",
   "female": "FEMALE",
@@ -8,8 +9,7 @@
   "calculate": "CALCULATE",
   "yourResult": "Your Result",
   "normalRange": "Normal BMI range:",
-  "normalRangeValue": "18.5 - 25 kg/m2",
-  "saveResult": "SAVE RESULT",
+  "normalRangeValue": "18.5 - 25 kg/m²",
   "recalculate": "RE-CALCULATE",
   "cm": "cm",
   "resultUnderweight": "Underweight",
@@ -19,42 +19,125 @@
   "adviceUnderweight": "You have a lower than normal body weight. You can eat a bit more.",
   "adviceNormal": "You have a normal body weight. Good job!",
   "adviceOverweight": "You have a higher than normal body weight. Try to exercise more.",
-  "adviceObese": "You have an obese body weight. Please consult a doctor or a nutritionist.",
+  "adviceObese": "Your body weight is in the obese range. Please consult a doctor or a nutritionist.",
   "history": "History",
   "clearHistory": "Clear History",
   "clearHistoryConfirm": "Are you sure you want to clear your entire history? This action cannot be undone.",
-  "confirm": "Confirm",
   "cancel": "Cancel",
   "calculateBmiPrompt": "Calculate your BMI to see trends here!",
   "settings": "Settings",
   "enableSound": "Sound Effects",
   "enableHaptic": "Haptic Feedback",
   "enableParticles": "Particle Background",
-  "exportData": "Export Data",
-  "theme": "Theme Mode",
+  "theme": "Theme",
   "language": "Language",
   "statistics": "Statistics",
-  "averageBmi": "Avg BMI",
-  "maxBmi": "Max BMI",
-  "minBmi": "Min BMI",
-  "totalCalculations": "Total Calculations",
   "noHistory": "No history records found.",
   "errorSelectGender": "Please select your gender first!",
   "errorInvalidHeight": "Height must be between 50 and 250 cm!",
   "errorInvalidWeight": "Weight must be between 10 and 300 kg!",
   "errorInvalidAge": "Age must be between 1 and 120 years!",
-  "shareText": "My BMI is {bmi} ({category})! Calculated using modern BMI App.",
+  "shareText": "My BMI is {bmi} ({category}). Calculated with BMI Calculator.",
   "@shareText": {
-    "description": "Text shared by the user about their BMI result",
     "placeholders": {
       "bmi": {
-        "type": "String",
-        "example": "22.5"
+        "type": "String"
       },
       "category": {
-        "type": "String",
-        "example": "Normal"
+        "type": "String"
       }
     }
-  }
+  },
+  "appName": "BMI Calculator",
+  "premiumEdition": "Premium Edition",
+  "kg": "kg",
+  "years": "years",
+  "darkMode": "Dark",
+  "lightMode": "Light",
+  "systemMode": "System",
+  "arabic": "العربية",
+  "english": "English",
+  "appearance": "Appearance",
+  "audioHaptics": "Audio & Haptics",
+  "visualEffects": "Visual Effects",
+  "about": "About",
+  "version": "Version",
+  "developer": "Developer",
+  "privacyPolicy": "Privacy Policy",
+  "privacyPolicyBody": "All measurements and settings are stored only on this device. The app collects nothing, sends nothing over the internet, and contains no ads or trackers. Data leaves the device only when you choose to share or export it, and you can delete it at any time from Settings.",
+  "licenses": "Open-source licenses",
+  "close": "Close",
+  "back": "Back",
+  "delete": "Delete",
+  "share": "Share",
+  "copy": "Copy",
+  "save": "Save",
+  "saved": "Saved",
+  "retry": "Try again",
+  "resultSaved": "Result saved to history",
+  "copied": "Copied to clipboard",
+  "historyCleared": "History cleared",
+  "toggleTheme": "Switch theme",
+  "increase": "Increase {field}",
+  "@increase": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "decrease": "Decrease {field}",
+  "@decrease": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "highest": "Highest",
+  "lowest": "Lowest",
+  "average": "Average",
+  "totalMeasurements": "Measurements",
+  "filterWeek": "Week",
+  "filterMonth": "Month",
+  "filterThreeMonths": "3 months",
+  "filterAll": "All",
+  "noResultsInRange": "No measurements in this period.",
+  "exportCsv": "Export CSV",
+  "exportFailed": "Could not export your data. Please try again.",
+  "shareHistoryText": "My BMI history",
+  "shareFailed": "Could not open sharing on this device.",
+  "historyLoadFailed": "Your history could not be loaded.",
+  "loading": "Loading",
+  "deleteRecordTitle": "Delete measurement?",
+  "deleteRecordConfirm": "This measurement will be permanently removed.",
+  "comparedToLast": "{delta} since your last measurement",
+  "@comparedToLast": {
+    "placeholders": {
+      "delta": {
+        "type": "String"
+      }
+    }
+  },
+  "sameAsLast": "Same as your last measurement",
+  "improving": "Moving towards the healthy range",
+  "worsening": "Moving away from the healthy range",
+  "recommendations": "Detailed recommendations",
+  "tipsUnderweight": "Eat five or six smaller meals a day.\nChoose nutrient-dense foods such as nuts, eggs and dairy.\nAdd strength training to build muscle.\nSee a doctor if the weight loss was unintentional.",
+  "tipsOverweight": "Aim for at least 150 minutes of moderate activity a week.\nFill half your plate with vegetables and fruit.\nReplace sugary drinks with water.\nSleep seven to nine hours a night.",
+  "tipsObese": "Talk to a doctor before starting a weight-loss plan.\nSet a gradual goal, such as losing 5–10% of your weight.\nStart with low-impact activity like walking or swimming.\nAsk for blood pressure and blood sugar checks.",
+  "childNote": "These ranges are for adults aged 20 and over. For younger people, ask a doctor about BMI-for-age charts.",
+  "doubleTapToCopy": "Double tap to copy",
+  "bmiLabel": "Body mass index",
+  "chartLabel": "BMI trend chart with {count} measurements",
+  "@chartLabel": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "resetTitle": "Reset values?",
+  "resetConfirm": "Gender, height, weight and age will return to their defaults.",
+  "reset": "Reset"
 }

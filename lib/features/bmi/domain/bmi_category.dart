@@ -1,6 +1,1 @@
-enum BMICategory {
-  underweight,
-  normal,
-  overweight,
-  obese,
-}
+enum BMICategory { underweight, normal, overweight, obese }

@@ -1,126 +1,110 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
-/// Premium typography system that adapts font family based on selected locale
-/// Uses 'Cairo' for Arabic and 'Outfit/Inter' for English.
-class AppTypography {
-  static TextStyle getStyle({
-    required double fontSize,
-    required FontWeight fontWeight,
-    required Color color,
-    required bool isArabic,
-    double? letterSpacing,
-  }) {
-    final isTesting = Platform.environment.containsKey('FLUTTER_TEST');
-    if (isTesting) {
-      return TextStyle(
-        fontSize: fontSize,
-        fontWeight: fontWeight,
-        color: color,
-        letterSpacing: letterSpacing,
-      );
-    }
+/// Type scale that adapts the font family to the language: Cairo for Arabic,
+/// Outfit for English headings and Inter for English body text.
+///
+/// The fonts are bundled, so text renders correctly without a connection.
+abstract final class AppTypography {
+  static const String arabicFont = 'Cairo';
+  static const String headingFont = 'Outfit';
+  static const String bodyFont = 'Inter';
 
-    if (isArabic) {
-      return GoogleFonts.cairo(
-        fontSize: fontSize,
-        fontWeight: fontWeight,
-        color: color,
-        height: 1.3, // Cairo works best with custom heights
-      );
-    } else {
-      // Outfit is modern/geometric for titles/displays, Inter is extremely readable for body copy
-      if (fontSize >= 24) {
-        return GoogleFonts.outfit(
-          fontSize: fontSize,
-          fontWeight: fontWeight,
-          color: color,
-          letterSpacing: letterSpacing,
-        );
-      } else {
-        return GoogleFonts.inter(
-          fontSize: fontSize,
-          fontWeight: fontWeight,
-          color: color,
-          letterSpacing: letterSpacing,
-        );
-      }
-    }
-  }
+  static TextStyle _style(
+    bool isArabic,
+    Color color, {
+    required double size,
+    required FontWeight weight,
+    required bool heading,
+    double letterSpacing = 0,
+  }) => TextStyle(
+    fontFamily: isArabic ? arabicFont : (heading ? headingFont : bodyFont),
+    fontFamilyFallback: [isArabic ? bodyFont : arabicFont],
+    fontSize: size,
+    fontWeight: weight,
+    color: color,
+    height: isArabic ? 1.3 : null,
+    // Spacing would break the joins between Arabic letters.
+    letterSpacing: isArabic ? null : letterSpacing,
+  );
 
-  // --- 8 STYLING LEVELS SPECIFIED IN TASKS ---
-  
-  // 1. Display Large (e.g. large BMI number)
-  static TextStyle displayLarge(bool isArabic, Color color) => getStyle(
-        fontSize: 100,
-        fontWeight: FontWeight.bold,
-        color: color,
-        isArabic: isArabic,
-      );
+  /// Large BMI number.
+  static TextStyle displayLarge(bool isArabic, Color color) => _style(
+    isArabic,
+    color,
+    size: 100,
+    weight: FontWeight.bold,
+    heading: true,
+  );
 
-  // 2. Display Medium (e.g. large sliders or main stats)
-  static TextStyle displayMedium(bool isArabic, Color color) => getStyle(
-        fontSize: 50,
-        fontWeight: FontWeight.bold,
-        color: color,
-        isArabic: isArabic,
-      );
+  /// Height, weight and age values.
+  static TextStyle displayMedium(bool isArabic, Color color) =>
+      _style(isArabic, color, size: 50, weight: FontWeight.bold, heading: true);
 
-  // 3. Headline Large (e.g. big titles, splash screen title)
-  static TextStyle headlineLarge(bool isArabic, Color color) => getStyle(
-        fontSize: 32,
-        fontWeight: FontWeight.w700,
-        color: color,
-        isArabic: isArabic,
-      );
+  static TextStyle headlineLarge(bool isArabic, Color color) => _style(
+    isArabic,
+    color,
+    size: 32,
+    weight: FontWeight.w700,
+    heading: true,
+    letterSpacing: 2,
+  );
 
-  // 4. Headline Medium (e.g. result category name)
-  static TextStyle headlineMedium(bool isArabic, Color color) => getStyle(
-        fontSize: 27,
-        fontWeight: FontWeight.bold,
-        color: color,
-        isArabic: isArabic,
-      );
+  static TextStyle headlineMedium(bool isArabic, Color color) => _style(
+    isArabic,
+    color,
+    size: 27,
+    weight: FontWeight.bold,
+    heading: true,
+    letterSpacing: 2,
+  );
 
-  // 5. Title Large (e.g. AppBar title, card titles)
-  static TextStyle titleLarge(bool isArabic, Color color) => getStyle(
-        fontSize: 22,
-        fontWeight: FontWeight.w600,
-        color: color,
-        isArabic: isArabic,
-      );
+  static TextStyle titleLarge(bool isArabic, Color color) => _style(
+    isArabic,
+    color,
+    size: 22,
+    weight: FontWeight.w600,
+    heading: false,
+  );
 
-  // 6. Body Large (e.g. primary results advise, SnackBar content)
-  static TextStyle bodyLarge(bool isArabic, Color color) => getStyle(
-        fontSize: 18,
-        fontWeight: FontWeight.normal,
-        color: color,
-        isArabic: isArabic,
-      );
+  static TextStyle bodyLarge(bool isArabic, Color color) => _style(
+    isArabic,
+    color,
+    size: 18,
+    weight: FontWeight.normal,
+    heading: false,
+    letterSpacing: 0.5,
+  );
 
-  // 7. Body Medium (e.g. secondary statistics, chart tooltips)
-  static TextStyle bodyMedium(bool isArabic, Color color) => getStyle(
-        fontSize: 16,
-        fontWeight: FontWeight.normal,
-        color: color,
-        isArabic: isArabic,
-      );
+  static TextStyle bodyMedium(bool isArabic, Color color) => _style(
+    isArabic,
+    color,
+    size: 16,
+    weight: FontWeight.normal,
+    heading: false,
+    letterSpacing: 0.5,
+  );
 
-  // 8. Label Large (e.g. gender cards labels, slider unit labels)
-  static TextStyle labelLarge(bool isArabic, Color color) => getStyle(
-        fontSize: 18,
-        fontWeight: FontWeight.w500,
-        color: color,
-        isArabic: isArabic,
-      );
+  static TextStyle labelLarge(bool isArabic, Color color) => _style(
+    isArabic,
+    color,
+    size: 18,
+    weight: FontWeight.w500,
+    heading: false,
+    letterSpacing: 0.5,
+  );
 
-  // Button Style
-  static TextStyle button(bool isArabic, Color color) => getStyle(
-        fontSize: 25,
-        fontWeight: FontWeight.bold,
-        color: color,
-        isArabic: isArabic,
-        letterSpacing: isArabic ? null : 1.5,
-      );
+  static TextStyle button(bool isArabic, Color color) => _style(
+    isArabic,
+    color,
+    size: 25,
+    weight: FontWeight.bold,
+    heading: true,
+    letterSpacing: 1.5,
+  );
+}
+
+/// The type scale for the current language.
+extension AppTypographyContext on BuildContext {
+  bool get isArabic =>
+      (Localizations.maybeLocaleOf(this)?.languageCode ?? 'en') == 'ar';
 }

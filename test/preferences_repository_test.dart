@@ -1,62 +1,48 @@
+import 'package:bmi_calculator/core/data/preferences_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:bmi_calculator/core/data/preferences_repository.dart';
+
+import 'support/test_app.dart';
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
-  
-  group('PreferencesRepository Round Trip Tests', () {
-    // Feature: bmi-app-enhancement, Property 2: Preferences Repository
-    setUp(() {
-      SharedPreferences.setMockInitialValues({});
-    });
+  setUp(() => SharedPreferences.setMockInitialValues({}));
 
-    test('Round trip saving and loading theme mode', () async {
-      final prefs = await SharedPreferences.getInstance();
-      final repository = PreferencesRepository(prefs);
+  test('has sensible defaults', () async {
+    final repository = PreferencesRepository(
+      await SharedPreferences.getInstance(),
+    );
+    expect(repository.getThemeMode(), ThemeMode.dark);
+    expect(repository.getLocale(), const Locale('en'));
+    expect(repository.isSoundEnabled(), isTrue);
+    expect(repository.isHapticEnabled(), isTrue);
+    expect(repository.isParticlesEnabled(), isTrue);
+  });
 
-      // Default should be dark premium
-      expect(repository.getThemeMode(), equals(ThemeMode.dark));
+  test('returns whatever was saved', () async {
+    // Feature: bmi-app-enhancement, Property 1: Settings round trip
+    final random = seededRandom();
+    final prefs = await SharedPreferences.getInstance();
+    for (var i = 0; i < propertyRuns; i++) {
+      final theme = ThemeMode.values[random.nextInt(ThemeMode.values.length)];
+      final locale = Locale(random.nextBool() ? 'ar' : 'en');
+      final sound = random.nextBool();
+      final haptic = random.nextBool();
+      final particles = random.nextBool();
 
-      // Set to light and load
-      await repository.setThemeMode(ThemeMode.light);
-      expect(repository.getThemeMode(), equals(ThemeMode.light));
+      final writer = PreferencesRepository(prefs);
+      await writer.setThemeMode(theme);
+      await writer.setLocale(locale);
+      await writer.setSoundEnabled(sound);
+      await writer.setHapticEnabled(haptic);
+      await writer.setParticlesEnabled(particles);
 
-      // Set to dark and load
-      await repository.setThemeMode(ThemeMode.dark);
-      expect(repository.getThemeMode(), equals(ThemeMode.dark));
-    });
-
-    test('Round trip saving and loading locale', () async {
-      final prefs = await SharedPreferences.getInstance();
-      final repository = PreferencesRepository(prefs);
-
-      // Default should be English
-      expect(repository.getLocale().languageCode, equals('en'));
-
-      // Set to Arabic and load
-      await repository.setLocale(const Locale('ar'));
-      expect(repository.getLocale().languageCode, equals('ar'));
-    });
-
-    test('Round trip sound, haptic and particle settings', () async {
-      final prefs = await SharedPreferences.getInstance();
-      final repository = PreferencesRepository(prefs);
-
-      // Defaults should be true
-      expect(repository.isSoundEnabled(), isTrue);
-      expect(repository.isHapticEnabled(), isTrue);
-      expect(repository.isParticlesEnabled(), isTrue);
-
-      // Change and check
-      await repository.setSoundEnabled(false);
-      await repository.setHapticEnabled(false);
-      await repository.setParticlesEnabled(false);
-
-      expect(repository.isSoundEnabled(), isFalse);
-      expect(repository.isHapticEnabled(), isFalse);
-      expect(repository.isParticlesEnabled(), isFalse);
-    });
+      final reader = PreferencesRepository(prefs);
+      expect(reader.getThemeMode(), theme);
+      expect(reader.getLocale(), locale);
+      expect(reader.isSoundEnabled(), sound);
+      expect(reader.isHapticEnabled(), haptic);
+      expect(reader.isParticlesEnabled(), particles);
+    }
   });
 }

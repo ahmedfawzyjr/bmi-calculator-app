@@ -18,7 +18,7 @@ class PreferencesRepository {
   ThemeMode getThemeMode() {
     final value = _prefs.getString(_keyThemeMode);
     if (value == 'light') return ThemeMode.light;
-    if (value == 'dark') return ThemeMode.dark;
+    if (value == 'system') return ThemeMode.system;
     return ThemeMode.dark;
   }
 
@@ -72,5 +72,7 @@ class PreferencesRepository {
 
 /// Provider for PreferencesRepository (Overridden in main.dart after SharedPreferences initialization)
 final preferencesRepositoryProvider = Provider<PreferencesRepository>((ref) {
-  throw UnimplementedError('PreferencesRepository has not been initialized. Overrides should be done in ProviderScope.');
+  throw UnimplementedError(
+    'PreferencesRepository has not been initialized. Overrides should be done in ProviderScope.',
+  );
 });

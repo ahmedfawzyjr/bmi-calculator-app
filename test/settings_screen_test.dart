@@ -1,64 +1,110 @@
+import 'package:bmi_calculator/core/app_info.dart';
+import 'package:bmi_calculator/core/widgets/particle_background.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:bmi_calculator/core/data/preferences_repository.dart';
-import 'package:bmi_calculator/features/bmi/presentation/screens/settings_screen.dart';
-import 'package:bmi_calculator/features/bmi/presentation/providers/bmi_providers.dart';
-import 'package:bmi_calculator/l10n/generated/app_localizations.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+
+import 'support/test_app.dart';
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
+  const tall = Size(412, 1400);
 
-  testWidgets('SettingsScreen toggles sound and haptics successfully', (WidgetTester tester) async {
-    // Feature: bmi-app-enhancement, Property 17: Settings Screen Tests
-    
-    // Set standard mobile device viewport to avoid default 800x600 test layout overflow constraints
-    tester.view.physicalSize = const Size(1080, 1920);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(() {
-      tester.view.resetPhysicalSize();
-      tester.view.resetDevicePixelRatio();
-    });
+  testWidgets('lists every setting', (tester) async {
+    final env = await TestEnvironment.create(tester, size: tall);
+    await env.startApp(location: '/settings');
+    final l10n = env.l10n;
+    for (final text in [
+      l10n.appearance,
+      l10n.theme,
+      l10n.language,
+      l10n.audioHaptics,
+      l10n.enableSound,
+      l10n.enableHaptic,
+      l10n.visualEffects,
+      l10n.enableParticles,
+      l10n.clearHistory,
+      l10n.about,
+      l10n.version,
+      AppInfo.version,
+      l10n.developer,
+      l10n.privacyPolicy,
+      l10n.licenses,
+    ]) {
+      expect(find.text(text), findsOneWidget, reason: text);
+    }
+  });
 
-    SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
-    final repository = PreferencesRepository(prefs);
+  testWidgets('theme and language apply at once and are saved', (tester) async {
+    final env = await TestEnvironment.create(tester, size: tall);
+    await env.startApp(location: '/settings');
+    await tester.tap(find.byType(DropdownButton<ThemeMode>));
+    await env.settle(6);
+    await tester.tap(find.text(env.l10n.lightMode).last);
+    await env.settle(8);
+    final context = tester.element(find.byType(ListView));
+    expect(Theme.of(context).brightness, Brightness.light);
+    expect(env.preferences.getThemeMode(), ThemeMode.light);
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          preferencesRepositoryProvider.overrideWithValue(repository),
-          historyProvider.overrideWith((ref) => []), // Bypass uninitialized Hive box
-        ],
-        child: const MaterialApp(
-          localizationsDelegates: [
-            AppLocalizations.delegate,
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-          ],
-          supportedLocales: [
-            Locale('en'),
-            Locale('ar'),
-          ],
-          locale: Locale('en'),
-          home: SettingsScreen(),
-        ),
-      ),
+    await tester.tap(find.byType(DropdownButton<String>));
+    await env.settle(6);
+    await tester.tap(find.text(env.l10n.arabic).last);
+    await env.settle(8);
+    expect(env.preferences.getLocale(), const Locale('ar'));
+    expect(find.text('الإعدادات'), findsOneWidget);
+    expect(
+      Directionality.of(tester.element(find.byType(ListView))),
+      TextDirection.rtl,
     );
+  });
 
-    await tester.pumpAndSettle();
+  testWidgets('switches apply at once and are saved', (tester) async {
+    final env = await TestEnvironment.create(tester, size: tall);
+    await env.startApp(location: '/settings');
+    expect(find.byType(ParticleBackground), findsOneWidget);
 
-    // Verify preference switches render
-    expect(find.byType(Switch), findsNWidgets(3));
+    await tester.tap(find.text(env.l10n.enableParticles));
+    await env.settle(4);
+    expect(env.preferences.isParticlesEnabled(), isFalse);
+    expect(find.byType(ParticleBackground), findsNothing);
 
-    // Tap first preference switch (Sound)
-    await tester.tap(find.byType(Switch).first);
-    await tester.pumpAndSettle();
+    await tester.tap(find.text(env.l10n.enableSound));
+    await env.settle(4);
+    expect(env.preferences.isSoundEnabled(), isFalse);
 
-    // Verify setting was toggled in preferences
-    expect(repository.isSoundEnabled(), isFalse);
+    await tester.tap(find.text(env.l10n.enableHaptic));
+    await env.settle(4);
+    expect(env.preferences.isHapticEnabled(), isFalse);
+  });
+
+  testWidgets('clears the history only after a confirmation', (tester) async {
+    final env = await TestEnvironment.create(
+      tester,
+      size: tall,
+      history: [measurement(22)],
+    );
+    final repository = env.history as FakeHistoryRepository;
+    await env.startApp(location: '/settings');
+    await tester.tap(find.text(env.l10n.clearHistory));
+    await env.settle(6);
+    await tester.tap(find.text(env.l10n.cancel));
+    await env.settle(6);
+    expect(repository.items, hasLength(1));
+
+    await tester.tap(find.text(env.l10n.clearHistory));
+    await env.settle(6);
+    await tester.tap(find.widgetWithText(FilledButton, env.l10n.delete));
+    await env.settle(6);
+    expect(repository.items, isEmpty);
+    expect(find.text(env.l10n.historyCleared), findsOneWidget);
+  });
+
+  testWidgets('shows the privacy policy', (tester) async {
+    final env = await TestEnvironment.create(tester, size: tall);
+    await env.startApp(location: '/settings');
+    await tester.tap(find.text(env.l10n.privacyPolicy));
+    await env.settle(6);
+    expect(find.text(env.l10n.privacyPolicyBody), findsOneWidget);
+    await tester.tap(find.text(env.l10n.close));
+    await env.settle(6);
+    expect(find.text(env.l10n.privacyPolicyBody), findsNothing);
   });
 }

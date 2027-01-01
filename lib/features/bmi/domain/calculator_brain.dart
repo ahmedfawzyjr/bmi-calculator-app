@@ -1,73 +1,39 @@
 import 'dart:math';
-import 'package:flutter/material.dart';
+
 import 'package:bmi_calculator/features/bmi/domain/bmi_category.dart';
-import 'package:bmi_calculator/core/theme/app_colors.dart';
-import 'package:bmi_calculator/l10n/generated/app_localizations.dart';
 
-/// Business logic for BMI calculations and classification
+/// Calculates a body mass index and classifies it.
 class Calculate {
+  Calculate({required this.height, required this.weight})
+    : bmiValue = height <= 0 ? 0 : weight / pow(height / 100, 2);
+
+  /// Centimetres.
   final int height;
+
+  /// Kilograms.
   final int weight;
-  late final double _bmi;
+  final double bmiValue;
 
-  Calculate({
-    required this.height,
-    required this.weight,
-  }) {
-    // Avoid division by zero and perform standard BMI formula
-    if (height <= 0) {
-      _bmi = 0;
-    } else {
-      _bmi = weight / pow(height / 100, 2);
-    }
+  /// Lowest and highest BMI of the healthy range. The upper end is exclusive.
+  static const double healthyMin = 18.5;
+  static const double healthyMax = 25;
+  static const double obeseMin = 30;
+
+  String result() => bmiValue.toStringAsFixed(1);
+
+  BMICategory getCategory() => categoryOf(bmiValue);
+
+  static BMICategory categoryOf(double bmi) {
+    if (bmi >= obeseMin) return BMICategory.obese;
+    if (bmi >= healthyMax) return BMICategory.overweight;
+    if (bmi >= healthyMin) return BMICategory.normal;
+    return BMICategory.underweight;
   }
 
-  /// Format BMI value as String (1 decimal place)
-  String result() {
-    return _bmi.toStringAsFixed(1);
-  }
-
-  /// Raw double BMI value
-  double get bmiValue => _bmi;
-
-  /// Classify BMI score into official category
-  BMICategory getCategory() {
-    if (_bmi >= 30.0) {
-      return BMICategory.obese;
-    } else if (_bmi >= 25.0) {
-      return BMICategory.overweight;
-    } else if (_bmi >= 18.5) {
-      return BMICategory.normal;
-    } else {
-      return BMICategory.underweight;
-    }
-  }
-
-  /// Get corresponding visual status color
-  Color getTextColor() {
-    switch (getCategory()) {
-      case BMICategory.underweight:
-        return AppColors.underweight;
-      case BMICategory.normal:
-        return AppColors.normal;
-      case BMICategory.overweight:
-        return AppColors.overweight;
-      case BMICategory.obese:
-        return AppColors.obese;
-    }
-  }
-
-  /// Get localized dynamic advice based on classification
-  String getAdvice(AppLocalizations l10n) {
-    switch (getCategory()) {
-      case BMICategory.underweight:
-        return l10n.adviceUnderweight;
-      case BMICategory.normal:
-        return l10n.adviceNormal;
-      case BMICategory.overweight:
-        return l10n.adviceOverweight;
-      case BMICategory.obese:
-        return l10n.adviceObese;
-    }
+  /// How far [bmi] lies outside the healthy range; 0 when inside it.
+  static double distanceFromHealthy(double bmi) {
+    if (bmi < healthyMin) return healthyMin - bmi;
+    if (bmi >= healthyMax) return bmi - healthyMax;
+    return 0;
   }
 }

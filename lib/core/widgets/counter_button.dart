@@ -1,188 +1,158 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:bmi_calculator/core/theme/app_theme.dart';
+import 'package:bmi_calculator/core/utils/number_formatter.dart';
+import 'package:bmi_calculator/core/widgets/flip_number.dart';
+import 'package:bmi_calculator/core/widgets/neumorphic_container.dart';
+import 'package:bmi_calculator/core/widgets/pressable.dart';
+import 'package:bmi_calculator/l10n/generated/app_localizations.dart';
 
-/// Animated counter button with bounce effect and glow
+/// Round neumorphic button that lights up while held.
 class CounterButton extends StatefulWidget {
-  final IconData icon;
-  final VoidCallback onPressed;
-  final Color? color;
-  final double size;
-
   const CounterButton({
     super.key,
     required this.icon,
+    required this.label,
     required this.onPressed,
-    this.color,
-    this.size = 56,
+    required this.color,
+    this.size = 52,
+    this.focusNode,
   });
+
+  final IconData icon;
+  final String label;
+
+  /// Null disables the button.
+  final VoidCallback? onPressed;
+  final Color color;
+  final double size;
+  final FocusNode? focusNode;
 
   @override
   State<CounterButton> createState() => _CounterButtonState();
 }
 
-class _CounterButtonState extends State<CounterButton>
-    with SingleTickerProviderStateMixin {
-  bool _isPressed = false;
+class _CounterButtonState extends State<CounterButton> {
+  bool _pressed = false;
 
   @override
   Widget build(BuildContext context) {
-    final effectiveColor = widget.color ?? AppColors.hotPink;
-
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _isPressed = true),
-      onTapUp: (_) {
-        setState(() => _isPressed = false);
-        widget.onPressed();
-      },
-      onTapCancel: () => setState(() => _isPressed = false),
-      child: AnimatedContainer(
-        duration: AppAnimations.fast,
+    final color = widget.onPressed == null
+        ? context.palette.textSecondary.withValues(alpha: 0.4)
+        : widget.color;
+    return Pressable(
+      label: widget.label,
+      tooltip: widget.label,
+      focusNode: widget.focusNode,
+      onTap: widget.onPressed,
+      borderRadius: BorderRadius.circular(widget.size / 2),
+      onPressedChanged: (pressed) => setState(() => _pressed = pressed),
+      child: NeumorphicContainer(
+        shape: BoxShape.circle,
         width: widget.size,
         height: widget.size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: _isPressed 
-              ? effectiveColor.withValues(alpha: 0.8) 
-              : AppColors.inactiveCard,
-          border: Border.all(
-            color: effectiveColor.withValues(alpha: _isPressed ? 0.8 : 0.3),
-            width: 2,
-          ),
-          boxShadow: _isPressed
-              ? [
-                  BoxShadow(
-                    color: effectiveColor.withValues(alpha: 0.5),
-                    blurRadius: 20,
-                    spreadRadius: 2,
-                  ),
-                ]
-              : [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.3),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-        ),
-        child: Icon(
-          widget.icon,
-          color: _isPressed ? Colors.white : effectiveColor,
-          size: widget.size * 0.4,
-        ),
-      )
-          .animate(target: _isPressed ? 1 : 0)
-          .scale(
-            begin: const Offset(1, 1),
-            end: const Offset(0.9, 0.9),
-            duration: const Duration(milliseconds: 100),
-          ),
+        isPressed: _pressed,
+        glowColor: _pressed ? color : null,
+        border: Border.all(color: color.withValues(alpha: 0.5), width: 2),
+        child: Icon(widget.icon, color: color, size: widget.size * 0.45),
+      ),
     );
   }
 }
 
-/// Animated number display with flip animation
-class AnimatedCounter extends StatelessWidget {
-  final int value;
-  final TextStyle? style;
-  final Duration duration;
-
-  const AnimatedCounter({
-    super.key,
-    required this.value,
-    this.style,
-    this.duration = const Duration(milliseconds: 300),
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return TweenAnimationBuilder<int>(
-      tween: IntTween(begin: value, end: value),
-      duration: duration,
-      builder: (context, animatedValue, child) {
-        return Text(
-          animatedValue.toString(),
-          style: style ?? AppTextStyles.displayMedium,
-        )
-            .animate(
-              onPlay: (controller) => controller.forward(from: 0),
-            )
-            .scale(
-              begin: const Offset(1.2, 1.2),
-              end: const Offset(1, 1),
-              duration: const Duration(milliseconds: 150),
-              curve: Curves.elasticOut,
-            );
-      },
-    );
-  }
-}
-
-/// Counter widget with +/- buttons and animated value
+/// A labelled number with buttons to change it.
 class AnimatedCounterWidget extends StatelessWidget {
-  final String label;
-  final int value;
-  final VoidCallback onIncrement;
-  final VoidCallback onDecrement;
-  final int minValue;
-  final int maxValue;
-  final Color? activeColor;
-
   const AnimatedCounterWidget({
     super.key,
     required this.label,
+    required this.unit,
     required this.value,
-    required this.onIncrement,
-    required this.onDecrement,
-    this.minValue = 0,
-    this.maxValue = 200,
-    this.activeColor,
+    required this.onChanged,
+    required this.minValue,
+    required this.maxValue,
+    required this.activeColor,
+    this.focusNode,
   });
+
+  final String label;
+  final String unit;
+  final int value;
+  final ValueChanged<int> onChanged;
+  final int minValue;
+  final int maxValue;
+  final Color activeColor;
+
+  /// Attached to the increase button.
+  final FocusNode? focusNode;
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-        Text(
-          label,
-          style: AppTextStyles.labelLarge,
+    final l10n = AppLocalizations.of(context)!;
+    final palette = context.palette;
+    final isArabic = context.isArabic;
+    final number = NumberFormatter.integer(value, isArabic: isArabic);
+
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        MergeSemantics(
+          child: Column(
+            children: [
+              Text(
+                label,
+                style: AppTypography.labelLarge(
+                  isArabic,
+                  palette.textSecondary,
+                ),
+              ),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    FlipNumber(
+                      number,
+                      style: AppTypography.displayMedium(
+                        isArabic,
+                        palette.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      unit,
+                      style: AppTypography.bodyMedium(
+                        isArabic,
+                        palette.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 8),
-        TweenAnimationBuilder<double>(
-          tween: Tween(begin: value.toDouble(), end: value.toDouble()),
-          duration: AppAnimations.fast,
-          builder: (context, animValue, child) {
-            return Text(
-              value.toString(),
-              style: AppTextStyles.displayMedium,
-            );
-          },
-        ),
-        const SizedBox(height: 16),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             CounterButton(
               icon: Icons.remove,
-              onPressed: value > minValue ? onDecrement : () {},
-              color: value > minValue 
-                  ? (activeColor ?? AppColors.hotPink) 
-                  : AppColors.sliderInactive,
+              label: l10n.decrease(label),
+              color: activeColor,
+              onPressed: value > minValue ? () => onChanged(value - 1) : null,
             ),
-            const SizedBox(width: 20),
+            const SizedBox(width: 16),
             CounterButton(
               icon: Icons.add,
-              onPressed: value < maxValue ? onIncrement : () {},
-              color: value < maxValue 
-                  ? (activeColor ?? AppColors.hotPink) 
-                  : AppColors.sliderInactive,
+              label: l10n.increase(label),
+              color: activeColor,
+              focusNode: focusNode,
+              onPressed: value < maxValue ? () => onChanged(value + 1) : null,
             ),
           ],
         ),
       ],
-    ),
-  );
-}
+    );
+  }
 }

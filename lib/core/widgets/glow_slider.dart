@@ -1,29 +1,31 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:bmi_calculator/core/theme/app_theme.dart';
+import 'package:bmi_calculator/core/utils/number_formatter.dart';
+import 'package:bmi_calculator/core/widgets/flip_number.dart';
 
-/// A premium slider with neon glow trail effect
+/// Slider with a neon thumb, a flipping number and a bubble that follows the
+/// finger.
 class GlowSlider extends StatefulWidget {
-  final double value;
-  final double min;
-  final double max;
-  final ValueChanged<double> onChanged;
-  final Color? activeColor;
-  final Color? glowColor;
-  final String? label;
-  final String? unit;
-
   const GlowSlider({
     super.key,
     required this.value,
     required this.min,
     required this.max,
     required this.onChanged,
-    this.activeColor,
-    this.glowColor,
-    this.label,
-    this.unit,
+    required this.label,
+    required this.unit,
+    required this.color,
+    this.focusNode,
   });
+
+  final int value;
+  final int min;
+  final int max;
+  final ValueChanged<int> onChanged;
+  final String label;
+  final String unit;
+  final Color color;
+  final FocusNode? focusNode;
 
   @override
   State<GlowSlider> createState() => _GlowSliderState();
@@ -31,119 +33,127 @@ class GlowSlider extends StatefulWidget {
 
 class _GlowSliderState extends State<GlowSlider>
     with SingleTickerProviderStateMixin {
-  late AnimationController _pulseController;
-  bool _isDragging = false;
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 600),
+  );
+  bool _dragging = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _pulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1500),
-    );
-    final isTesting = Platform.environment.containsKey('FLUTTER_TEST');
-    if (!isTesting) {
-      _pulseController.repeat(reverse: true);
+  void _setDragging(bool dragging) {
+    setState(() => _dragging = dragging);
+    if (dragging && !context.reduceMotion) {
+      _pulse.repeat(reverse: true);
+    } else {
+      _pulse
+        ..stop()
+        ..value = 0;
     }
   }
 
   @override
   void dispose() {
-    _pulseController.dispose();
+    _pulse.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final effectiveActiveColor = widget.activeColor ?? AppColors.hotPink;
-    final effectiveGlowColor = widget.glowColor ?? effectiveActiveColor;
+    final palette = context.palette;
+    final isArabic = context.isArabic;
+    String describe(num value) =>
+        '${NumberFormatter.integer(value.round(), isArabic: isArabic)} ${widget.unit}';
 
-    return SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-        if (widget.label != null)
-          Text(
-            widget.label!,
-            style: AppTextStyles.labelLarge,
-          ),
-        const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            AnimatedDefaultTextStyle(
-              duration: AppAnimations.fast,
-              style: AppTextStyles.displayMedium.copyWith(
-                color: _isDragging ? effectiveActiveColor : AppColors.textPrimary,
-              ),
-              child: Text(widget.value.round().toString()),
-            ),
-            if (widget.unit != null)
-              Padding(
-                padding: const EdgeInsets.only(left: 4),
-                child: Text(
-                  widget.unit!,
-                  style: AppTextStyles.labelLarge,
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        ExcludeSemantics(
+          child: Column(
+            children: [
+              Text(
+                widget.label,
+                style: AppTypography.labelLarge(
+                  isArabic,
+                  palette.textSecondary,
                 ),
               ),
-          ],
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    FlipNumber(
+                      NumberFormatter.integer(widget.value, isArabic: isArabic),
+                      style: AppTypography.displayMedium(
+                        isArabic,
+                        palette.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      widget.unit,
+                      style: AppTypography.labelLarge(
+                        isArabic,
+                        palette.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: 16),
-        AnimatedBuilder(
-          animation: _pulseController,
-          builder: (context, child) {
-            return Container(
-              height: 60,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(30),
-                boxShadow: _isDragging
-                    ? [
-                        BoxShadow(
-                          color: effectiveGlowColor.withValues(
-                            alpha: 0.3 + _pulseController.value * 0.2,
-                          ),
-                          blurRadius: 20 + _pulseController.value * 10,
-                          spreadRadius: 2,
-                        ),
-                      ]
-                    : null,
+        MergeSemantics(
+          child: Semantics(
+            label: widget.label,
+            child: AnimatedBuilder(
+              animation: _pulse,
+              builder: (context, _) => SliderTheme(
+                data: SliderTheme.of(context).copyWith(
+                  activeTrackColor: widget.color,
+                  inactiveTrackColor: palette.textSecondary.withValues(
+                    alpha: 0.3,
+                  ),
+                  thumbColor: widget.color,
+                  overlayColor: widget.color.withValues(alpha: 0.2),
+                  thumbShape: _GlowingThumbShape(
+                    enabledThumbRadius: _dragging ? 17 + _pulse.value * 2 : 15,
+                    glowColor: widget.color,
+                    isActive: _dragging,
+                  ),
+                  tickMarkShape: SliderTickMarkShape.noTickMark,
+                  trackHeight: 6,
+                  trackShape: _GradientTrackShape(activeColor: widget.color),
+                  showValueIndicator: ShowValueIndicator.onDrag,
+                  valueIndicatorColor: palette.textPrimary,
+                  valueIndicatorTextStyle: AppTypography.bodyMedium(
+                    isArabic,
+                    palette.surface,
+                  ),
+                ),
+                child: Slider(
+                  focusNode: widget.focusNode,
+                  value: widget.value.toDouble(),
+                  min: widget.min.toDouble(),
+                  max: widget.max.toDouble(),
+                  divisions: widget.max - widget.min,
+                  label: describe(widget.value),
+                  semanticFormatterCallback: describe,
+                  onChangeStart: (_) => _setDragging(true),
+                  onChangeEnd: (_) => _setDragging(false),
+                  onChanged: (value) {
+                    final rounded = value.round();
+                    if (rounded != widget.value) widget.onChanged(rounded);
+                  },
+                ),
               ),
-              child: child,
-            );
-          },
-          child: SliderTheme(
-            data: SliderTheme.of(context).copyWith(
-              activeTrackColor: effectiveActiveColor,
-              inactiveTrackColor: AppColors.sliderInactive.withValues(alpha: 0.3),
-              thumbColor: effectiveActiveColor,
-              overlayColor: effectiveGlowColor.withValues(alpha: 0.3),
-              thumbShape: _GlowingThumbShape(
-                enabledThumbRadius: _isDragging ? 18 : 15,
-                glowColor: effectiveGlowColor,
-                isActive: _isDragging,
-              ),
-              overlayShape: const RoundSliderOverlayShape(overlayRadius: 40),
-              trackHeight: 6,
-              trackShape: _GradientTrackShape(
-                activeColor: effectiveActiveColor,
-              ),
-            ),
-            child: Slider(
-              value: widget.value,
-              min: widget.min,
-              max: widget.max,
-              onChanged: widget.onChanged,
-              onChangeStart: (_) => setState(() => _isDragging = true),
-              onChangeEnd: (_) => setState(() => _isDragging = false),
             ),
           ),
         ),
       ],
-    ),
-  );
-}
+    );
+  }
 }
 
 class _GlowingThumbShape extends SliderComponentShape {
@@ -198,8 +208,7 @@ class _GlowingThumbShape extends SliderComponentShape {
     canvas.drawCircle(center, enabledThumbRadius, thumbPaint);
 
     // Inner highlight
-    final highlightPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.3);
+    final highlightPaint = Paint()..color = Colors.white.withValues(alpha: 0.3);
     canvas.drawCircle(
       center.translate(-2, -2),
       enabledThumbRadius * 0.5,
@@ -258,24 +267,26 @@ class _GradientTrackShape extends SliderTrackShape {
     );
 
     // Active track with gradient
+    // The filled part starts on the right in Arabic.
+    final isRtl = textDirection == TextDirection.rtl;
     final activeRect = Rect.fromLTRB(
-      trackRect.left,
+      isRtl ? thumbCenter.dx : trackRect.left,
       trackRect.top,
-      thumbCenter.dx,
+      isRtl ? trackRect.right : thumbCenter.dx,
       trackRect.bottom,
     );
-    
+
     final activePaint = Paint()
       ..shader = LinearGradient(
-        colors: [
-          activeColor.withValues(alpha: 0.7),
-          activeColor,
-        ],
+        colors: [activeColor.withValues(alpha: 0.7), activeColor],
       ).createShader(activeRect)
       ..style = PaintingStyle.fill;
-    
+
     canvas.drawRRect(
-      RRect.fromRectAndRadius(activeRect, Radius.circular(trackRect.height / 2)),
+      RRect.fromRectAndRadius(
+        activeRect,
+        Radius.circular(trackRect.height / 2),
+      ),
       activePaint,
     );
   }

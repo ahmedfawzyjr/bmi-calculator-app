@@ -35,14 +35,14 @@ class HapticService {
     await HapticFeedback.heavyImpact();
   }
 
-  /// Success haptic pattern: 3 quick rising pulses (for healthy/ideal weight result)
+  /// Success haptic pattern: three rising pulses (for healthy/ideal weight result)
   Future<void> successNotification() async {
     if (!_isEnabled) return;
     await HapticFeedback.lightImpact();
-    await Future.delayed(const Duration(milliseconds: 80));
-    await HapticFeedback.lightImpact();
-    await Future.delayed(const Duration(milliseconds: 80));
+    await Future.delayed(const Duration(milliseconds: 100));
     await HapticFeedback.mediumImpact();
+    await Future.delayed(const Duration(milliseconds: 100));
+    await HapticFeedback.heavyImpact();
   }
 
   /// Error/Warning haptic pattern: 2 rapid pulses (for incorrect entries or high obesity warning)

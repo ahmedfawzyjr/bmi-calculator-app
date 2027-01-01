@@ -63,7 +63,7 @@ import 'app_localizations_en.dart';
 /// property.
 abstract class AppLocalizations {
   AppLocalizations(String locale)
-      : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -86,16 +86,16 @@ abstract class AppLocalizations {
   /// of delegates is preferred or required.
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
-    delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-  ];
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('ar'),
-    Locale('en')
+    Locale('en'),
   ];
 
   /// No description provided for @appTitle.
@@ -155,14 +155,8 @@ abstract class AppLocalizations {
   /// No description provided for @normalRangeValue.
   ///
   /// In en, this message translates to:
-  /// **'18.5 - 25 kg/m2'**
+  /// **'18.5 - 25 kg/m²'**
   String get normalRangeValue;
-
-  /// No description provided for @saveResult.
-  ///
-  /// In en, this message translates to:
-  /// **'SAVE RESULT'**
-  String get saveResult;
 
   /// No description provided for @recalculate.
   ///
@@ -221,7 +215,7 @@ abstract class AppLocalizations {
   /// No description provided for @adviceObese.
   ///
   /// In en, this message translates to:
-  /// **'You have an obese body weight. Please consult a doctor or a nutritionist.'**
+  /// **'Your body weight is in the obese range. Please consult a doctor or a nutritionist.'**
   String get adviceObese;
 
   /// No description provided for @history.
@@ -241,12 +235,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Are you sure you want to clear your entire history? This action cannot be undone.'**
   String get clearHistoryConfirm;
-
-  /// No description provided for @confirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Confirm'**
-  String get confirm;
 
   /// No description provided for @cancel.
   ///
@@ -284,16 +272,10 @@ abstract class AppLocalizations {
   /// **'Particle Background'**
   String get enableParticles;
 
-  /// No description provided for @exportData.
-  ///
-  /// In en, this message translates to:
-  /// **'Export Data'**
-  String get exportData;
-
   /// No description provided for @theme.
   ///
   /// In en, this message translates to:
-  /// **'Theme Mode'**
+  /// **'Theme'**
   String get theme;
 
   /// No description provided for @language.
@@ -307,30 +289,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Statistics'**
   String get statistics;
-
-  /// No description provided for @averageBmi.
-  ///
-  /// In en, this message translates to:
-  /// **'Avg BMI'**
-  String get averageBmi;
-
-  /// No description provided for @maxBmi.
-  ///
-  /// In en, this message translates to:
-  /// **'Max BMI'**
-  String get maxBmi;
-
-  /// No description provided for @minBmi.
-  ///
-  /// In en, this message translates to:
-  /// **'Min BMI'**
-  String get minBmi;
-
-  /// No description provided for @totalCalculations.
-  ///
-  /// In en, this message translates to:
-  /// **'Total Calculations'**
-  String get totalCalculations;
 
   /// No description provided for @noHistory.
   ///
@@ -362,11 +320,395 @@ abstract class AppLocalizations {
   /// **'Age must be between 1 and 120 years!'**
   String get errorInvalidAge;
 
-  /// Text shared by the user about their BMI result
+  /// No description provided for @shareText.
   ///
   /// In en, this message translates to:
-  /// **'My BMI is {bmi} ({category})! Calculated using modern BMI App.'**
+  /// **'My BMI is {bmi} ({category}). Calculated with BMI Calculator.'**
   String shareText(String bmi, String category);
+
+  /// No description provided for @appName.
+  ///
+  /// In en, this message translates to:
+  /// **'BMI Calculator'**
+  String get appName;
+
+  /// No description provided for @premiumEdition.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium Edition'**
+  String get premiumEdition;
+
+  /// No description provided for @kg.
+  ///
+  /// In en, this message translates to:
+  /// **'kg'**
+  String get kg;
+
+  /// No description provided for @years.
+  ///
+  /// In en, this message translates to:
+  /// **'years'**
+  String get years;
+
+  /// No description provided for @darkMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get darkMode;
+
+  /// No description provided for @lightMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get lightMode;
+
+  /// No description provided for @systemMode.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get systemMode;
+
+  /// No description provided for @arabic.
+  ///
+  /// In en, this message translates to:
+  /// **'العربية'**
+  String get arabic;
+
+  /// No description provided for @english.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get english;
+
+  /// No description provided for @appearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get appearance;
+
+  /// No description provided for @audioHaptics.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio & Haptics'**
+  String get audioHaptics;
+
+  /// No description provided for @visualEffects.
+  ///
+  /// In en, this message translates to:
+  /// **'Visual Effects'**
+  String get visualEffects;
+
+  /// No description provided for @about.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get about;
+
+  /// No description provided for @version.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get version;
+
+  /// No description provided for @developer.
+  ///
+  /// In en, this message translates to:
+  /// **'Developer'**
+  String get developer;
+
+  /// No description provided for @privacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get privacyPolicy;
+
+  /// No description provided for @privacyPolicyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'All measurements and settings are stored only on this device. The app collects nothing, sends nothing over the internet, and contains no ads or trackers. Data leaves the device only when you choose to share or export it, and you can delete it at any time from Settings.'**
+  String get privacyPolicyBody;
+
+  /// No description provided for @licenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Open-source licenses'**
+  String get licenses;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// No description provided for @back.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get back;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @share.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get share;
+
+  /// No description provided for @copy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get copy;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get saved;
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get retry;
+
+  /// No description provided for @resultSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Result saved to history'**
+  String get resultSaved;
+
+  /// No description provided for @copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied to clipboard'**
+  String get copied;
+
+  /// No description provided for @historyCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'History cleared'**
+  String get historyCleared;
+
+  /// No description provided for @toggleTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch theme'**
+  String get toggleTheme;
+
+  /// No description provided for @increase.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase {field}'**
+  String increase(String field);
+
+  /// No description provided for @decrease.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease {field}'**
+  String decrease(String field);
+
+  /// No description provided for @highest.
+  ///
+  /// In en, this message translates to:
+  /// **'Highest'**
+  String get highest;
+
+  /// No description provided for @lowest.
+  ///
+  /// In en, this message translates to:
+  /// **'Lowest'**
+  String get lowest;
+
+  /// No description provided for @average.
+  ///
+  /// In en, this message translates to:
+  /// **'Average'**
+  String get average;
+
+  /// No description provided for @totalMeasurements.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurements'**
+  String get totalMeasurements;
+
+  /// No description provided for @filterWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Week'**
+  String get filterWeek;
+
+  /// No description provided for @filterMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get filterMonth;
+
+  /// No description provided for @filterThreeMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'3 months'**
+  String get filterThreeMonths;
+
+  /// No description provided for @filterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get filterAll;
+
+  /// No description provided for @noResultsInRange.
+  ///
+  /// In en, this message translates to:
+  /// **'No measurements in this period.'**
+  String get noResultsInRange;
+
+  /// No description provided for @exportCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Export CSV'**
+  String get exportCsv;
+
+  /// No description provided for @exportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not export your data. Please try again.'**
+  String get exportFailed;
+
+  /// No description provided for @shareHistoryText.
+  ///
+  /// In en, this message translates to:
+  /// **'My BMI history'**
+  String get shareHistoryText;
+
+  /// No description provided for @shareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open sharing on this device.'**
+  String get shareFailed;
+
+  /// No description provided for @historyLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your history could not be loaded.'**
+  String get historyLoadFailed;
+
+  /// No description provided for @loading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get loading;
+
+  /// No description provided for @deleteRecordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete measurement?'**
+  String get deleteRecordTitle;
+
+  /// No description provided for @deleteRecordConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'This measurement will be permanently removed.'**
+  String get deleteRecordConfirm;
+
+  /// No description provided for @comparedToLast.
+  ///
+  /// In en, this message translates to:
+  /// **'{delta} since your last measurement'**
+  String comparedToLast(String delta);
+
+  /// No description provided for @sameAsLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as your last measurement'**
+  String get sameAsLast;
+
+  /// No description provided for @improving.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving towards the healthy range'**
+  String get improving;
+
+  /// No description provided for @worsening.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving away from the healthy range'**
+  String get worsening;
+
+  /// No description provided for @recommendations.
+  ///
+  /// In en, this message translates to:
+  /// **'Detailed recommendations'**
+  String get recommendations;
+
+  /// No description provided for @tipsUnderweight.
+  ///
+  /// In en, this message translates to:
+  /// **'Eat five or six smaller meals a day.\nChoose nutrient-dense foods such as nuts, eggs and dairy.\nAdd strength training to build muscle.\nSee a doctor if the weight loss was unintentional.'**
+  String get tipsUnderweight;
+
+  /// No description provided for @tipsOverweight.
+  ///
+  /// In en, this message translates to:
+  /// **'Aim for at least 150 minutes of moderate activity a week.\nFill half your plate with vegetables and fruit.\nReplace sugary drinks with water.\nSleep seven to nine hours a night.'**
+  String get tipsOverweight;
+
+  /// No description provided for @tipsObese.
+  ///
+  /// In en, this message translates to:
+  /// **'Talk to a doctor before starting a weight-loss plan.\nSet a gradual goal, such as losing 5–10% of your weight.\nStart with low-impact activity like walking or swimming.\nAsk for blood pressure and blood sugar checks.'**
+  String get tipsObese;
+
+  /// No description provided for @childNote.
+  ///
+  /// In en, this message translates to:
+  /// **'These ranges are for adults aged 20 and over. For younger people, ask a doctor about BMI-for-age charts.'**
+  String get childNote;
+
+  /// No description provided for @doubleTapToCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Double tap to copy'**
+  String get doubleTapToCopy;
+
+  /// No description provided for @bmiLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Body mass index'**
+  String get bmiLabel;
+
+  /// No description provided for @chartLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'BMI trend chart with {count} measurements'**
+  String chartLabel(String count);
+
+  /// No description provided for @resetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset values?'**
+  String get resetTitle;
+
+  /// No description provided for @resetConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Gender, height, weight and age will return to their defaults.'**
+  String get resetConfirm;
+
+  /// No description provided for @reset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get reset;
 }
 
 class _AppLocalizationsDelegate
@@ -396,8 +738,9 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   }
 
   throw FlutterError(
-      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-      'an issue with the localizations generation tool. Please file an issue '
-      'on GitHub with a reproducible sample app and the gen-l10n configuration '
-      'that was used.');
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
 }

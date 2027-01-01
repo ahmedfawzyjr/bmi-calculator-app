@@ -1,12 +1,13 @@
 name: bmi_calculator
-description: A new Flutter project.
+description: A bilingual (Arabic/English) BMI calculator with history, trends and a premium animated UI.
 
 publish_to: 'none'
 
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
-  sdk: '>=3.0.0 <4.0.0'
+  sdk: '>=3.8.0 <4.0.0'
+  flutter: '>=3.35.0'
 
 dependencies:
   flutter:
@@ -14,46 +15,35 @@ dependencies:
   flutter_localizations:
     sdk: flutter
 
-  cupertino_icons: ^1.0.8
-  font_awesome_flutter: ^10.7.0
+  # State, navigation and storage
   flutter_riverpod: ^2.5.1
   go_router: ^14.2.0
-  google_fonts: ^6.2.1
-  intl: ^0.20.0
   hive: ^2.2.3
   hive_flutter: ^1.1.0
-  
-  # Premium Animations
+  intl: ^0.20.0
+  shared_preferences: ^2.3.2
+
+  # UI and motion
+  confetti: ^0.7.0
+  fl_chart: ^1.0.0
   flutter_animate: ^4.5.0
+  font_awesome_flutter: ^10.7.0
   lottie: ^3.1.0
   shimmer: ^3.0.0
-  animated_text_kit: ^4.2.2
-  confetti: ^0.7.0
-  fl_chart: ^0.68.0
-  
-  # Sound Effects
-  audioplayers: ^6.0.0
-  
-  # Premium UI
-  glassmorphism: ^3.0.0
-  particles_flutter: ^0.1.4
 
-  # New Enhancements
-  shared_preferences: ^2.3.2
-  share_plus: ^10.0.0
-  screenshot: ^3.0.0
-  path_provider: ^2.1.4
+  # Device features
+  audioplayers: ^6.0.0
   csv: ^6.0.0
+  screenshot: ^3.0.0
+  sensors_plus: ^6.1.0
+  share_plus: ^10.0.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^4.0.0
-  build_runner: ^2.4.9
-  hive_generator: ^2.0.1
-  hive_test: ^1.0.0
   flutter_launcher_icons: ^0.13.1
-  golden_toolkit: ^0.15.0
+  flutter_lints: ^4.0.0
+  hive_test: ^1.0.0
 
 flutter_launcher_icons:
   android: "launcher_icon"
@@ -64,3 +54,58 @@ flutter_launcher_icons:
 flutter:
   uses-material-design: true
   generate: true
+  assets:
+    - assets/animations/
+    - assets/fonts/OFL-cairo.txt
+    - assets/fonts/OFL-inter.txt
+    - assets/fonts/OFL-outfit.txt
+    - assets/sounds/
+  fonts:
+    - family: Cairo
+      fonts:
+        - asset: assets/fonts/Cairo-300.ttf
+          weight: 300
+        - asset: assets/fonts/Cairo-400.ttf
+          weight: 400
+        - asset: assets/fonts/Cairo-500.ttf
+          weight: 500
+        - asset: assets/fonts/Cairo-600.ttf
+          weight: 600
+        - asset: assets/fonts/Cairo-700.ttf
+          weight: 700
+        - asset: assets/fonts/Cairo-800.ttf
+          weight: 800
+        - asset: assets/fonts/Cairo-900.ttf
+          weight: 900
+    - family: Outfit
+      fonts:
+        - asset: assets/fonts/Outfit-300.ttf
+          weight: 300
+        - asset: assets/fonts/Outfit-400.ttf
+          weight: 400
+        - asset: assets/fonts/Outfit-500.ttf
+          weight: 500
+        - asset: assets/fonts/Outfit-600.ttf
+          weight: 600
+        - asset: assets/fonts/Outfit-700.ttf
+          weight: 700
+        - asset: assets/fonts/Outfit-800.ttf
+          weight: 800
+        - asset: assets/fonts/Outfit-900.ttf
+          weight: 900
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-300.ttf
+          weight: 300
+        - asset: assets/fonts/Inter-400.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-500.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-600.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-700.ttf
+          weight: 700
+        - asset: assets/fonts/Inter-800.ttf
+          weight: 800
+        - asset: assets/fonts/Inter-900.ttf
+          weight: 900

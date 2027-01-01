@@ -1,25 +1,56 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:bmi_calculator/features/bmi/domain/gender.dart';
+import 'package:bmi_calculator/core/data/preferences_repository.dart';
 import 'package:bmi_calculator/features/bmi/data/models/bmi_history.dart';
 import 'package:bmi_calculator/features/bmi/data/repositories/history_repository.dart';
-import 'package:bmi_calculator/core/data/preferences_repository.dart';
+import 'package:bmi_calculator/features/bmi/domain/bmi_statistics.dart';
+import 'package:bmi_calculator/features/bmi/domain/gender.dart';
+import 'package:bmi_calculator/features/bmi/domain/history_range.dart';
 
-// Current Input States
+// --- Input ---
 final genderProvider = StateProvider<Gender?>((ref) => null);
 final heightProvider = StateProvider<int>((ref) => 180);
 final weightProvider = StateProvider<int>((ref) => 60);
 final ageProvider = StateProvider<int>((ref) => 20);
 
-// History Data Providers
+/// Returns every input to its default.
+void resetInputs(WidgetRef ref) {
+  ref
+    ..invalidate(genderProvider)
+    ..invalidate(heightProvider)
+    ..invalidate(weightProvider)
+    ..invalidate(ageProvider);
+}
+
+// --- History ---
 final historyRepositoryProvider = Provider((ref) => HistoryRepository());
 
-final historyProvider = FutureProvider<List<BMIHistory>>((ref) async {
-  final repository = ref.watch(historyRepositoryProvider);
-  return repository.getHistory();
-});
+/// All measurements, newest first.
+final historyProvider = FutureProvider<List<BMIHistory>>(
+  (ref) => ref.watch(historyRepositoryProvider).getHistory(),
+);
 
-// --- NEW THEME PROVIDER ---
+final historyRangeProvider = StateProvider.autoDispose<HistoryRange>(
+  (ref) => HistoryRange.all,
+);
+
+/// Measurements within the selected period, newest first.
+final filteredHistoryProvider =
+    Provider.autoDispose<AsyncValue<List<BMIHistory>>>((ref) {
+      final range = ref.watch(historyRangeProvider);
+      return ref
+          .watch(historyProvider)
+          .whenData((history) => HistoryRepository.filter(history, range));
+    });
+
+/// Summary of the selected period.
+final bmiStatisticsProvider = Provider.autoDispose<BMIStatistics>(
+  (ref) => BMIStatistics.from(
+    ref.watch(filteredHistoryProvider).valueOrNull ?? const [],
+  ),
+);
+
+// --- Theme ---
 class ThemeNotifier extends StateNotifier<ThemeMode> {
   final PreferencesRepository _repository;
 
@@ -42,7 +73,7 @@ final themeProvider = StateNotifierProvider<ThemeNotifier, ThemeMode>((ref) {
   return ThemeNotifier(repository);
 });
 
-// --- NEW LOCALE PROVIDER ---
+// --- Language ---
 class LocaleNotifier extends StateNotifier<Locale> {
   final PreferencesRepository _repository;
 
@@ -54,7 +85,9 @@ class LocaleNotifier extends StateNotifier<Locale> {
   }
 
   Future<void> toggleLocale() async {
-    final newLocale = state.languageCode == 'ar' ? const Locale('en') : const Locale('ar');
+    final newLocale = state.languageCode == 'ar'
+        ? const Locale('en')
+        : const Locale('ar');
     state = newLocale;
     await _repository.setLocale(newLocale);
   }
@@ -65,7 +98,7 @@ final localeProvider = StateNotifierProvider<LocaleNotifier, Locale>((ref) {
   return LocaleNotifier(repository);
 });
 
-// --- NEW GENERAL SETTINGS PROVIDER ---
+// --- Other settings ---
 class SettingsState {
   final bool soundEnabled;
   final bool hapticEnabled;
@@ -94,11 +127,13 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
   final PreferencesRepository _repository;
 
   SettingsNotifier(this._repository)
-      : super(SettingsState(
+    : super(
+        SettingsState(
           soundEnabled: _repository.isSoundEnabled(),
           hapticEnabled: _repository.isHapticEnabled(),
           particlesEnabled: _repository.isParticlesEnabled(),
-        ));
+        ),
+      );
 
   Future<void> setSoundEnabled(bool enabled) async {
     state = state.copyWith(soundEnabled: enabled);
@@ -116,64 +151,9 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
   }
 }
 
-final settingsProvider = StateNotifierProvider<SettingsNotifier, SettingsState>((ref) {
-  final repository = ref.watch(preferencesRepositoryProvider);
-  return SettingsNotifier(repository);
-});
-
-// --- NEW BMI DYNAMIC STATISTICS PROVIDER ---
-class BMIStatistics {
-  final double averageBmi;
-  final double maxBmi;
-  final double minBmi;
-  final int totalCount;
-  final Map<String, int> categoryCounts;
-
-  const BMIStatistics({
-    required this.averageBmi,
-    required this.maxBmi,
-    required this.minBmi,
-    required this.totalCount,
-    required this.categoryCounts,
-  });
-
-  factory BMIStatistics.empty() {
-    return const BMIStatistics(
-      averageBmi: 0.0,
-      maxBmi: 0.0,
-      minBmi: 0.0,
-      totalCount: 0,
-      categoryCounts: {},
-    );
-  }
-}
-
-final bmiStatisticsProvider = Provider<BMIStatistics>((ref) {
-  final historyAsync = ref.watch(historyProvider);
-  return historyAsync.maybeWhen(
-    data: (list) {
-      if (list.isEmpty) return BMIStatistics.empty();
-      
-      final total = list.length;
-      final sum = list.map((e) => e.bmi).reduce((a, b) => a + b);
-      final average = sum / total;
-      final max = list.map((e) => e.bmi).reduce((a, b) => a > b ? a : b);
-      final min = list.map((e) => e.bmi).reduce((a, b) => a < b ? a : b);
-      
-      final categoryCounts = <String, int>{};
-      for (final item in list) {
-        final catName = item.category.name;
-        categoryCounts[catName] = (categoryCounts[catName] ?? 0) + 1;
-      }
-      
-      return BMIStatistics(
-        averageBmi: average,
-        maxBmi: max,
-        minBmi: min,
-        totalCount: total,
-        categoryCounts: categoryCounts,
-      );
-    },
-    orElse: () => BMIStatistics.empty(),
-  );
-});
+final settingsProvider = StateNotifierProvider<SettingsNotifier, SettingsState>(
+  (ref) {
+    final repository = ref.watch(preferencesRepositoryProvider);
+    return SettingsNotifier(repository);
+  },
+);

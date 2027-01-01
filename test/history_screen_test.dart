@@ -1,69 +1,186 @@
+import 'dart:convert';
+
+import 'package:bmi_calculator/features/bmi/presentation/widgets/bmi_chart.dart';
+import 'package:bmi_calculator/features/bmi/presentation/widgets/bmi_statistics_card.dart';
+import 'package:bmi_calculator/features/bmi/presentation/widgets/history_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:bmi_calculator/core/data/preferences_repository.dart';
-import 'package:bmi_calculator/features/bmi/presentation/screens/history_screen.dart';
-import 'package:bmi_calculator/features/bmi/presentation/providers/bmi_providers.dart';
-import 'package:bmi_calculator/features/bmi/data/models/bmi_history.dart';
-import 'package:bmi_calculator/features/bmi/domain/bmi_category.dart';
-import 'package:bmi_calculator/l10n/generated/app_localizations.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:lottie/lottie.dart';
+
+import 'support/test_app.dart';
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
+  final now = DateTime.now();
+  final items = [
+    measurement(21, date: now.subtract(const Duration(days: 1)), id: 'new'),
+    measurement(26, date: now.subtract(const Duration(days: 20)), id: 'mid'),
+    measurement(31, date: now.subtract(const Duration(days: 200)), id: 'old'),
+  ];
 
-  testWidgets('HistoryScreen renders list and chart properly', (WidgetTester tester) async {
-    // Feature: bmi-app-enhancement, Property 14: History Screen Tests
-    
-    // Set standard mobile device viewport to avoid default 800x600 test layout overflow constraints
-    tester.view.physicalSize = const Size(1080, 1920);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(() {
-      tester.view.resetPhysicalSize();
-      tester.view.resetDevicePixelRatio();
-    });
+  FakeHistoryRepository repositoryOf(TestEnvironment env) =>
+      env.history as FakeHistoryRepository;
 
-    SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
-    final repository = PreferencesRepository(prefs);
+  List<String> shownIds(WidgetTester tester) => [
+    for (final card in tester.widgetList<HistoryCard>(find.byType(HistoryCard)))
+      card.item.id,
+  ];
 
-    // Seed mock history data
-    final mockHistory = [
-      BMIHistory(id: '1', bmi: 22.0, category: BMICategory.normal, date: DateTime.now().subtract(const Duration(days: 2))),
-      BMIHistory(id: '2', bmi: 26.5, category: BMICategory.overweight, date: DateTime.now().subtract(const Duration(days: 1))),
-    ];
+  testWidgets('an empty history shows an animation and a prompt', (
+    tester,
+  ) async {
+    final env = await TestEnvironment.create(tester);
+    await env.startApp(location: '/history');
+    expect(find.byType(Lottie), findsOneWidget);
+    expect(find.text(env.l10n.noHistory), findsOneWidget);
+    expect(find.text(env.l10n.calculateBmiPrompt), findsOneWidget);
+    expect(find.byType(BMIStatisticsCard), findsNothing);
+  });
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          preferencesRepositoryProvider.overrideWithValue(repository),
-          historyProvider.overrideWith((ref) => mockHistory),
-        ],
-        child: const MaterialApp(
-          localizationsDelegates: [
-            AppLocalizations.delegate,
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-          ],
-          supportedLocales: [
-            Locale('en'),
-            Locale('ar'),
-          ],
-          locale: Locale('en'),
-          home: HistoryScreen(),
-        ),
+  testWidgets('lists the newest first, with a chart and a summary', (
+    tester,
+  ) async {
+    final env = await TestEnvironment.create(tester, history: items);
+    await env.startApp(location: '/history');
+    expect(shownIds(tester), ['new', 'mid', 'old']);
+    expect(find.byType(BMIChart), findsOneWidget);
+    final stats = tester
+        .widget<BMIStatisticsCard>(find.byType(BMIStatisticsCard))
+        .statistics;
+    expect(stats.highest, 31);
+    expect(stats.lowest, 21);
+    expect(stats.average, 26);
+    expect(stats.totalCount, 3);
+  });
+
+  testWidgets('the period applies to the list and the summary', (tester) async {
+    final env = await TestEnvironment.create(tester, history: items);
+    await env.startApp(location: '/history');
+    await tester.tap(find.text(env.l10n.filterMonth));
+    await env.settle(12);
+    expect(shownIds(tester), ['new', 'mid']);
+    expect(
+      tester
+          .widget<BMIStatisticsCard>(find.byType(BMIStatisticsCard))
+          .statistics
+          .highest,
+      26,
+    );
+  });
+
+  testWidgets('a period without results says so', (tester) async {
+    final env = await TestEnvironment.create(tester, history: [items.last]);
+    await env.startApp(location: '/history');
+    await tester.tap(find.text(env.l10n.filterWeek));
+    await env.settle(12);
+    expect(find.text(env.l10n.noResultsInRange), findsOneWidget);
+  });
+
+  testWidgets('swiping deletes after a confirmation', (tester) async {
+    final env = await TestEnvironment.create(tester, history: items);
+    await env.startApp(location: '/history');
+
+    await tester.fling(
+      find.byType(HistoryCard).first,
+      const Offset(-300, 0),
+      900,
+    );
+    await env.settle(10);
+    await tester.tap(find.text(env.l10n.cancel));
+    await env.settle(10);
+    expect(shownIds(tester), ['new', 'mid', 'old']);
+
+    await tester.fling(
+      find.byType(HistoryCard).first,
+      const Offset(-300, 0),
+      900,
+    );
+    await env.settle(10);
+    await tester.tap(find.widgetWithText(FilledButton, env.l10n.delete));
+    await env.settle();
+    expect(shownIds(tester), ['mid', 'old']);
+    expect(repositoryOf(env).items.map((e) => e.id), isNot(contains('new')));
+  });
+
+  testWidgets('holding a record offers to share, copy and delete it', (
+    tester,
+  ) async {
+    final env = await TestEnvironment.create(tester, history: items);
+    await env.startApp(location: '/history');
+    Future<void> choose(String option) async {
+      await tester.longPress(find.byType(HistoryCard).first);
+      await env.settle(8);
+      await tester.tap(find.text(option));
+      await env.settle(8);
+    }
+
+    await choose(env.l10n.share);
+    expect(env.share.texts.single, contains('21.0'));
+    await choose(env.l10n.copy);
+    expect(env.clipboard, contains('21.0'));
+    await choose(env.l10n.delete);
+    await tester.tap(find.widgetWithText(FilledButton, env.l10n.delete));
+    await env.settle();
+    expect(shownIds(tester), ['mid', 'old']);
+  });
+
+  testWidgets('exports every record as CSV', (tester) async {
+    final env = await TestEnvironment.create(tester, history: items);
+    await env.startApp(location: '/history');
+    await tester.tap(find.byTooltip(env.l10n.exportCsv));
+    await env.settle(5);
+    final file = env.share.files.single;
+    expect(file.name, 'bmi_history.csv');
+    expect(file.mimeType, 'text/csv');
+    expect(const LineSplitter().convert(utf8.decode(file.bytes)), hasLength(4));
+  });
+
+  testWidgets('clears everything after a confirmation', (tester) async {
+    final env = await TestEnvironment.create(tester, history: items);
+    await env.startApp(location: '/history');
+    await tester.tap(find.byTooltip(env.l10n.clearHistory));
+    await env.settle(8);
+    expect(repositoryOf(env).items, hasLength(3));
+    await tester.tap(find.widgetWithText(FilledButton, env.l10n.delete));
+    await env.settle();
+    expect(repositoryOf(env).items, isEmpty);
+    expect(find.text(env.l10n.noHistory), findsOneWidget);
+  });
+
+  testWidgets('loads a long history fifty at a time', (tester) async {
+    final env = await TestEnvironment.create(
+      tester,
+      history: [
+        for (var i = 0; i < 120; i++)
+          measurement(
+            22,
+            date: now.subtract(Duration(hours: i)),
+            id: '$i',
+          ),
+      ],
+    );
+    await env.startApp(location: '/history');
+    SliverList list() => tester.widget<SliverList>(
+      find.byWidgetPredicate(
+        (w) => w is SliverList && w.delegate is SliverChildBuilderDelegate,
       ),
     );
+    int? rows() => list().delegate.estimatedChildCount;
+    expect(rows(), 50);
+    for (var i = 0; i < 40 && rows() != 120; i++) {
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -700));
+      await env.settle(3);
+    }
+    expect(rows(), 120);
+  });
 
-    await tester.pumpAndSettle();
-
-    // Verify history lists render both seeded records
-    expect(find.text('NORMAL'), findsOneWidget);
-    expect(find.text('OVERWEIGHT'), findsOneWidget);
-
-    // Verify that the trends chart is drawn since there are 2 or more records
-    expect(find.byType(CustomPaint), findsAtLeastNWidgets(1));
+  testWidgets('a failure can be retried', (tester) async {
+    final repository = FakeHistoryRepository(items)..error = StateError('disk');
+    final env = await TestEnvironment.create(tester, repository: repository);
+    await env.startApp(location: '/history');
+    expect(find.text(env.l10n.historyLoadFailed), findsOneWidget);
+    repository.error = null;
+    await tester.tap(find.text(env.l10n.retry));
+    await env.settle();
+    expect(shownIds(tester), hasLength(3));
   });
 }

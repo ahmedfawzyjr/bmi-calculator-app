@@ -1,169 +1,111 @@
-# BMI Calculator Premium 🏋️‍♂️
+# BMI Calculator
 
-A beautiful, feature-rich BMI (Body Mass Index) Calculator built with Flutter, featuring premium animations, 3D effects, and a stunning dark mode UI.
+[![CI](https://github.com/ahmedfawzyjr/bmi-calculator-app/actions/workflows/ci.yml/badge.svg)](https://github.com/ahmedfawzyjr/bmi-calculator-app/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
-![Flutter](https://img.shields.io/badge/Flutter-3.0+-02569B?logo=flutter)
-![Dart](https://img.shields.io/badge/Dart-3.0+-0175C2?logo=dart)
-![License](https://img.shields.io/badge/License-MIT-green)
+A body mass index calculator built with Flutter for Android, iOS and the web,
+in English and Arabic.
 
-## ✨ Features
+| Input | Result | History | Settings |
+|---|---|---|---|
+| ![Input](docs/screenshots/input_en.webp) | ![Result](docs/screenshots/result_en.webp) | ![History](docs/screenshots/history_en.webp) | ![Settings](docs/screenshots/settings_en.webp) |
+| ![Input in Arabic](docs/screenshots/input_ar.webp) | ![Result in Arabic](docs/screenshots/result_ar.webp) | ![History in Arabic](docs/screenshots/history_ar.webp) | ![Settings in Arabic](docs/screenshots/settings_ar.webp) |
 
-- 🎯 **Accurate BMI Calculation** - Calculate your Body Mass Index instantly
-- 🎨 **Premium UI/UX** - Glassmorphism design with 3D animated cards
-- ✨ **Smooth Animations** - Powered by flutter_animate
-- 📊 **Animated BMI Gauge** - Dynamic needle indicator with category colors
-- 🎊 **Confetti Celebration** - Celebrate healthy BMI results!
-- 📈 **History Tracking** - Track your BMI progress over time with charts
-- 🌍 **Multi-language** - Arabic and English support
-- 🌙 **Dark Mode** - Beautiful dark theme throughout
+## Features
 
-## 📱 Screenshots
+- **Result**: a gauge and a range bar, advice for each category, and the change
+  since your last saved measurement. Share it as a picture.
+- **History**: a chart you can touch and zoom, a summary, filters by period and
+  CSV export.
+- **Settings**: dark, light or system theme, language, sounds, haptics and
+  particle effects.
+- **Arabic**: right-to-left layout, Arabic digits and month names.
+- **Accessibility**: screen-reader labels, large text, keyboard control, a
+  high-contrast theme and support for reduced motion.
+- **Private**: everything stays on the device. The app needs no connection.
 
-| Splash | Input | Result | History |
-|--------|-------|--------|---------|
-| ![Splash](store_assets/screenshots/1_splash.png) | ![Input](store_assets/screenshots/2_input.png) | ![Result](store_assets/screenshots/3_result.png) | ![History](store_assets/screenshots/4_history.png) |
+Gestures: swipe to move between the input fields, shake the phone to reset them,
+pull the result down to close it, double-tap the number to copy it, and hold or
+swipe a history record for more.
 
-## 🛠️ Tech Stack
+BMI is a rough guide, not a diagnosis. The categories apply to adults; under 20,
+use charts for age and sex.
 
-- **Framework:** Flutter 3.0+
-- **State Management:** Riverpod
-- **Navigation:** GoRouter
-- **Local Storage:** Hive
-- **Animations:** flutter_animate, Lottie, Shimmer
-- **Charts:** fl_chart
-- **UI Effects:** Glassmorphism, Particles, Confetti
+## Run it
 
-## 📦 Dependencies
+You need [Flutter](https://docs.flutter.dev/get-started/install) 3.35 or newer.
+The CI uses 3.41.9. Android builds also need JDK 17.
 
-```yaml
-dependencies:
-  flutter_riverpod: ^2.5.1
-  go_router: ^14.2.0
-  google_fonts: ^6.2.1
-  hive_flutter: ^1.1.0
-  flutter_animate: ^4.5.0
-  lottie: ^3.1.0
-  shimmer: ^3.0.0
-  confetti: ^0.7.0
-  fl_chart: ^0.68.0
-  audioplayers: ^6.0.0
-  glassmorphism: ^3.0.0
-  particles_flutter: ^0.1.4
+```bash
+git clone https://github.com/ahmedfawzyjr/bmi-calculator-app.git
+cd bmi-calculator-app
+flutter pub get
+flutter run
 ```
 
-## 🚀 Getting Started
+## Test it
 
-### Prerequisites
-
-- Flutter SDK `3.41.5` or higher
-- Dart SDK `3.11.3` or higher
-- Java Development Kit (JDK) `17` or `21`
-
-### Installation
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/yourusername/bmi_calculator.git
-   cd bmi_calculator
-   ```
-
-2. **Install dependencies**
-   ```bash
-   flutter pub get
-   ```
-
-3. **Generate launcher icons**
-   ```bash
-   dart run flutter_launcher_icons
-   ```
-
-4. **Run the app (Debug / Profile)**
-   ```bash
-   flutter run --debug
-   flutter run --profile
-   ```
-
-## 🧪 Testing Suite
-
-The project includes a comprehensive automated test suite consisting of unit, widget, and automated App Store golden screenshot tests (100% success rate).
-
-To run the complete test suite:
 ```bash
+flutter analyze
 flutter test
 ```
 
-### Coverage Highlights:
-- **Unit Tests**: Full verification of BMI category boundaries, calculator logic, and inputs.
-- **Widget & Screen Tests**: Interactive UI verification of settings toggles, history lists, navigation pages, and theme state persistence.
-- **Golden Tests**: Device layout and pixel-perfect screenshot rendering validation (located in `test/goldens/`).
+The tests cover the logic (including randomised property tests), every screen in
+both languages, accessibility guidelines and the full path from input to history.
 
-## 🔐 Production Release Signing & Optimization
+`test/golden_test.dart` compares the screens with reference pictures and runs on
+Linux only. After an intended change to the design, update them:
 
-The Android build architecture has been fully upgraded to professional standards:
-- **Toolchains**: Modernized declarative Gradle build structure using **Gradle 8.14**, **Android Gradle Plugin 8.11.1**, and **Kotlin 2.2.20** with full **Java 21** compatibility.
-- **Tuned Build JVM**: Configured with optimized heap space limits (`-Xmx4G`) and modern Garbage Collection to prevent compilation bottlenecks.
-- **Bypassed Jetifier**: Jetifier is disabled (`android.enableJetifier=false`) to significantly speed up compilation of precompiled Flutter native libraries.
-- **Automatic Signing**: The system automatically reads `key.properties` from the `android/` directory (which is protected via `.gitignore` to prevent credential leaks) and signs your APKs seamlessly.
-
-To build a signed release APK:
 ```bash
-flutter build apk --release
+flutter test --update-goldens test/golden_test.dart
 ```
 
-## 📁 Project Structure
+## Release it
+
+```bash
+flutter build appbundle --release
+```
+
+Without `android/key.properties` the build is signed with the debug key, which
+Google Play rejects. To sign it with your own key, create that file (git ignores
+it):
+
+```properties
+storeFile=/path/to/upload-keystore.jks
+storePassword=...
+keyAlias=upload
+keyPassword=...
+```
+
+## How it is organised
 
 ```
 lib/
 ├── core/
-│   ├── constants/      # App constants
-│   ├── router/         # GoRouter configuration
-│   ├── services/       # Sound service
-│   ├── theme/          # App theme, colors, gradients
-│   └── widgets/        # Reusable premium widgets
-│       ├── glass_card.dart
-│       ├── animated_3d_card.dart
-│       ├── glow_slider.dart
-│       ├── counter_button.dart
-│       └── pulse_button.dart
+│   ├── data/        # Saved settings
+│   ├── router/      # Screens and transitions
+│   ├── services/    # Sound, haptics, sharing, shake detection
+│   ├── theme/       # Colours, type scale, themes
+│   ├── utils/       # Number and date formatting
+│   └── widgets/     # Buttons, cards, particles, slider
 ├── features/
 │   ├── bmi/
-│   │   ├── data/       # Models, repositories
-│   │   ├── domain/     # Business logic
-│   │   └── presentation/
-│   │       ├── providers/
-│   │       ├── screens/
-│   │       └── widgets/
-│   └── splash/         # Splash screen
-├── l10n/               # Localization files
+│   │   ├── data/          # History storage
+│   │   ├── domain/        # Calculation, categories, statistics, validation
+│   │   └── presentation/  # Providers, screens, widgets
+│   └── splash/
+├── l10n/            # Translations
+├── shared/widgets/  # Dialogs and settings rows
 └── main.dart
 ```
 
-## 🎨 Color Palette
+State is managed with Riverpod, navigation with go_router and storage with Hive
+and shared_preferences. `tool/generate_assets.py` produces the sounds and
+animations in `assets/`.
 
-| Color | Hex | Usage |
-|-------|-----|-------|
-| Deep Space | `#0A0E21` | Primary background |
-| Active Card | `#1D1E33` | Card backgrounds |
-| Hot Pink | `#EB1555` | Primary accent |
-| Electric Cyan | `#00D9FF` | Secondary accent |
-| Neon Green | `#24D876` | Success/Normal BMI |
-| Warning Orange | `#FF9500` | Overweight |
+To change a text, edit both files in `lib/l10n/arb/` and run `flutter gen-l10n`.
 
-## 🌐 Localization
+## License
 
-The app supports:
-- 🇺🇸 English (en)
-- 🇸🇦 Arabic (ar)
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 👨‍💻 Author
-
-Built with ❤️ using Flutter
-
----
-
-**Package Name:** `bmicalculatorme.app`  
-**App Name:** BMI Calculator
+[MIT](LICENSE). The bundled Cairo, Inter and Outfit fonts are under the
+[SIL Open Font License](assets/fonts/).

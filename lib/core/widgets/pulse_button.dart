@@ -1,28 +1,23 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:bmi_calculator/core/theme/app_theme.dart';
+import 'package:bmi_calculator/core/widgets/pressable.dart';
 
-/// A premium button with continuous pulse animation and gradient
+/// Full-width gradient button whose glow pulses while [isPulsing].
 class PulseButton extends StatefulWidget {
-  final String text;
-  final VoidCallback onTap;
-  final double height;
-  final double? width;
-  final bool isPulsing;
-  final Gradient? gradient;
-  final Color? shadowColor;
-
   const PulseButton({
     super.key,
     required this.text,
     required this.onTap,
-    this.height = 80,
-    this.width,
     this.isPulsing = true,
-    this.gradient,
-    this.shadowColor,
+    this.gradient = AppGradients.primaryButton,
+    this.glowColor = AppColors.hotPink,
   });
+
+  final String text;
+  final VoidCallback onTap;
+  final bool isPulsing;
+  final Gradient gradient;
+  final Color glowColor;
 
   @override
   State<PulseButton> createState() => _PulseButtonState();
@@ -30,183 +25,88 @@ class PulseButton extends StatefulWidget {
 
 class _PulseButtonState extends State<PulseButton>
     with SingleTickerProviderStateMixin {
-  late AnimationController _pulseController;
-  bool _isPressed = false;
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1500),
+  );
+
+  void _updatePulse() {
+    final shouldRun = widget.isPulsing && !context.reduceMotion;
+    if (shouldRun && !_pulse.isAnimating) {
+      _pulse.repeat(reverse: true);
+    } else if (!shouldRun) {
+      _pulse
+        ..stop()
+        ..value = 0;
+    }
+  }
 
   @override
-  void initState() {
-    super.initState();
-    _pulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1500),
-    );
-    final isTesting = Platform.environment.containsKey('FLUTTER_TEST');
-    if (widget.isPulsing && !isTesting) {
-      _pulseController.repeat(reverse: true);
-    }
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _updatePulse();
   }
 
   @override
   void didUpdateWidget(PulseButton oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final isTesting = Platform.environment.containsKey('FLUTTER_TEST');
-    if (widget.isPulsing && !_pulseController.isAnimating && !isTesting) {
-      _pulseController.repeat(reverse: true);
-    } else if (!widget.isPulsing && _pulseController.isAnimating) {
-      _pulseController.stop();
-    }
+    _updatePulse();
   }
 
   @override
   void dispose() {
-    _pulseController.dispose();
+    _pulse.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _isPressed = true),
-      onTapUp: (_) {
-        setState(() => _isPressed = false);
-        widget.onTap();
-      },
-      onTapCancel: () => setState(() => _isPressed = false),
-      child: AnimatedBuilder(
-        animation: _pulseController,
-        builder: (context, child) {
-          final pulseValue = widget.isPulsing ? _pulseController.value : 0.0;
-          
-          return Container(
-            height: widget.height,
-            width: widget.width ?? double.infinity,
-            decoration: BoxDecoration(
-              gradient: widget.gradient ?? AppGradients.primaryButton,
-              boxShadow: [
-                BoxShadow(
-                  color: (widget.shadowColor ?? AppColors.hotPink).withValues(alpha: 0.3 + pulseValue * 0.3),
-                  blurRadius: 15 + pulseValue * 15,
-                  spreadRadius: pulseValue * 3,
-                  offset: const Offset(0, 5),
-                ),
-                BoxShadow(
-                  color: (widget.shadowColor ?? AppColors.hotPink).withValues(alpha: 0.2),
-                  blurRadius: 30,
-                  spreadRadius: -5,
-                  offset: const Offset(0, 10),
-                ),
-              ],
-            ),
-            child: Center(
-              child: Text(
-                widget.text.toUpperCase(),
-                style: AppTextStyles.button,
-              ),
-            ),
-          );
-        },
-      )
-          .animate(target: _isPressed ? 1 : 0)
-          .scale(
-            begin: const Offset(1, 1),
-            end: const Offset(0.95, 0.95),
-            duration: AppAnimations.fast,
-          ),
-    );
-  }
-}
-
-/// Animated gradient button with shimmer effect
-class ShimmerButton extends StatefulWidget {
-  final String text;
-  final VoidCallback onTap;
-  final double height;
-  final IconData? icon;
-
-  const ShimmerButton({
-    super.key,
-    required this.text,
-    required this.onTap,
-    this.height = 56,
-    this.icon,
-  });
-
-  @override
-  State<ShimmerButton> createState() => _ShimmerButtonState();
-}
-
-class _ShimmerButtonState extends State<ShimmerButton>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _shimmerController;
-
-  @override
-  void initState() {
-    super.initState();
-    _shimmerController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2000),
-    );
-    final isTesting = Platform.environment.containsKey('FLUTTER_TEST');
-    if (!isTesting) {
-      _shimmerController.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _shimmerController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: widget.onTap,
-      child: AnimatedBuilder(
-        animation: _shimmerController,
-        builder: (context, child) {
-          return Container(
-            height: widget.height,
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(widget.height / 2),
-              color: AppColors.activeCard,
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.1),
-              ),
-            ),
-            child: ShaderMask(
-              shaderCallback: (bounds) {
-                return LinearGradient(
-                  begin: Alignment(-1.0 + _shimmerController.value * 3, 0),
-                  end: Alignment(_shimmerController.value * 3, 0),
-                  colors: const [
-                    Colors.white54,
-                    Colors.white,
-                    Colors.white54,
-                  ],
-                  stops: const [0.0, 0.5, 1.0],
-                ).createShader(bounds);
-              },
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (widget.icon != null) ...[
-                    Icon(widget.icon, color: Colors.white),
-                    const SizedBox(width: 8),
-                  ],
-                  Text(
-                    widget.text,
-                    style: AppTextStyles.titleLarge.copyWith(
-                      color: Colors.white,
+    const radius = BorderRadius.all(Radius.circular(20));
+    return RepaintBoundary(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        child: Pressable(
+          label: widget.text,
+          onTap: widget.onTap,
+          borderRadius: radius,
+          child: AnimatedBuilder(
+            animation: _pulse,
+            builder: (context, child) => DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: widget.gradient,
+                borderRadius: radius,
+                boxShadow: [
+                  BoxShadow(
+                    color: widget.glowColor.withValues(
+                      alpha: 0.3 + _pulse.value * 0.3,
                     ),
+                    blurRadius: 12 + _pulse.value * 12,
+                    spreadRadius: _pulse.value * 3,
                   ),
                 ],
               ),
+              child: child,
             ),
-          );
-        },
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 64),
+              child: Center(
+                heightFactor: 1,
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: FittedBox(
+                    child: Text(
+                      widget.text.toUpperCase(),
+                      style: AppTypography.button(
+                        context.isArabic,
+                        Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
